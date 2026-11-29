@@ -13,6 +13,7 @@ const T = {
         title: 'Your Library',
         empty_title: 'Your library is empty',
         empty_body: 'Browse the catalog and add titles to see them here.',
+        browse: 'Browse catalog',
         remove: 'Remove',
         loading: 'Loading…',
         movies: 'Movies',
@@ -23,6 +24,7 @@ const T = {
         title: 'Mi Biblioteca',
         empty_title: 'Tu biblioteca está vacía',
         empty_body: 'Explora el catálogo y añade títulos para verlos aquí.',
+        browse: 'Explorar catálogo',
         remove: 'Quitar',
         loading: 'Cargando…',
         movies: 'Películas',
@@ -33,6 +35,7 @@ const T = {
         title: 'Sua Biblioteca',
         empty_title: 'Sua biblioteca está vazia',
         empty_body: 'Explore o catálogo e adicione títulos para vê-los aqui.',
+        browse: 'Explorar catálogo',
         remove: 'Remover',
         loading: 'Carregando…',
         movies: 'Filmes',
@@ -43,6 +46,7 @@ const T = {
         title: 'Votre bibliothèque',
         empty_title: 'Votre bibliothèque est vide',
         empty_body: 'Parcourez le catalogue et ajoutez des titres pour les voir ici.',
+        browse: 'Parcourir le catalogue',
         remove: 'Supprimer',
         loading: 'Chargement…',
         movies: 'Films',
@@ -154,6 +158,8 @@ const YamboLibrary = () => {
                         <div style={s.empty}>
                             <h2 style={s.emptyTitle}>{tr.empty_title}</h2>
                             <p style={s.emptyBody}>{tr.empty_body}</p>
+                            {/* Yammbo: marca negro + blanco, botón blanco con texto negro. */}
+                            <a href={'#/discover'} style={s.emptyBtn}>{tr.browse}</a>
                         </div>
                     ) : (
                         <div style={s.grid}>
@@ -206,6 +212,7 @@ const baseStyles = {
     removeBtn: { position: 'absolute', top: 6, right: 6, background: 'rgba(0,0,0,0.7)', color: '#fff', border: 'none', width: 24, height: 24, borderRadius: '50%', cursor: 'pointer', fontSize: 12, fontWeight: 700 },
     emptyTitle: { color: '#fff', fontSize: 22, margin: '0 0 8px 0' },
     emptyBody: { fontSize: 14, margin: 0 },
+    emptyBtn: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: 44, marginTop: 20, padding: '10px 24px', borderRadius: 999, background: '#fff', color: '#000', fontSize: 14, fontWeight: 700, textDecoration: 'none' },
 };
 
 const stylesDesktop = Object.assign({}, baseStyles, {

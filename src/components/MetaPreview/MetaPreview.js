@@ -241,7 +241,7 @@ const MetaPreview = React.forwardRef(({ className, compact, name, logo, backgrou
                         <ActionButton
                             className={classnames(styles['action-button'], styles['show-button'])}
                             icon={'play'}
-                            label={t('SHOW')}
+                            label={t('YAMBO_SHOW_DETAILS')}
                             tabIndex={compact ? -1 : 0}
                             href={showHref}
                         />

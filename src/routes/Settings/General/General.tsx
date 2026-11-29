@@ -12,6 +12,10 @@ type Props = {
     profile: Profile,
 };
 
+// Yammbo: Trakt y el enlace al código fuente no se muestran a los usuarios.
+const YAMBO_SHOW_TRAKT = false;
+const YAMBO_SHOW_SOURCE_CODE = false;
+
 const General = forwardRef<HTMLDivElement, Props>(({ profile }: Props, ref) => {
     const { t } = useTranslation();
     const { core } = useServices();
@@ -103,10 +107,13 @@ const General = forwardRef<HTMLDivElement, Props>(({ profile }: Props, ref) => {
                 label={t('SETTINGS_SUPPORT')}
                 href={'/help'}
             />
-            <Link
-                label={t('SETTINGS_SOURCE_CODE')}
-                href={`https://github.com/yammbocom/Yammbo-Tv-web/tree/${process.env.COMMIT_HASH}`}
-            />
+            {
+                YAMBO_SHOW_SOURCE_CODE &&
+                    <Link
+                        label={t('SETTINGS_SOURCE_CODE')}
+                        href={`https://github.com/yammbocom/Yammbo-Tv-web/tree/${process.env.COMMIT_HASH}`}
+                    />
+            }
             <Link
                 label={t('TERMS_OF_SERVICE')}
                 href={'/terms'}
@@ -129,11 +136,14 @@ const General = forwardRef<HTMLDivElement, Props>(({ profile }: Props, ref) => {
                         href={'/forgot-password'}
                     />
             }
-            <Option className={styles['trakt-container']} icon={'trakt'} label={t('SETTINGS_TRAKT')}>
-                <Button className={'button'} title={isTraktAuthenticated ? t('LOG_OUT') : t('SETTINGS_TRAKT_AUTHENTICATE')} disabled={profile.auth === null} tabIndex={-1} onClick={onToggleTrakt}>
-                    {isTraktAuthenticated ? t('LOG_OUT') : t('SETTINGS_TRAKT_AUTHENTICATE')}
-                </Button>
-            </Option>
+            {
+                YAMBO_SHOW_TRAKT &&
+                    <Option className={styles['trakt-container']} icon={'trakt'} label={t('SETTINGS_TRAKT')}>
+                        <Button className={'button'} title={isTraktAuthenticated ? t('LOG_OUT') : t('SETTINGS_TRAKT_AUTHENTICATE')} disabled={profile.auth === null} tabIndex={-1} onClick={onToggleTrakt}>
+                            {isTraktAuthenticated ? t('LOG_OUT') : t('SETTINGS_TRAKT_AUTHENTICATE')}
+                        </Button>
+                    </Option>
+            }
         </Section>
     </>;
 });

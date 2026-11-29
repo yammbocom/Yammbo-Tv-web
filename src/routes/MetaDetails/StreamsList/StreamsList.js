@@ -62,9 +62,8 @@ const StreamsList = ({ className, video, type, onEpisodeSearch, ...props }) => {
     const yamboCta = YAMBO_APP_CTA[yamboLocaleShort] || YAMBO_APP_CTA.en;
     const yamboPaywall = yamboPaywallText(yamboLocaleShort);
     const showInstallAddonsButton = React.useMemo(() => {
-        // Yammbo TV: en TV en vivo no se ofrece instalar addons
-        if (type === 'tv') return false;
-        return !profile || profile.auth === null || profile.auth?.user?.isNewUser === true && !video?.upcoming;
+        // Yammbo: no se ofrece instalar complementos de Stremio
+        return false;
     }, [profile, video, type]);
     const backButtonOnClick = React.useCallback(() => {
         if (video.deepLinks && typeof video.deepLinks.metaDetailsVideos === 'string') {

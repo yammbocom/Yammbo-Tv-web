@@ -24,11 +24,6 @@ const Info = ({ streamingServer }: Props) => {
                     {process.env.VERSION}
                 </div>
             </Option>
-            <Option label={t('SETTINGS_BUILD_VERSION')}>
-                <div className={styles['label']}>
-                    {process.env.COMMIT_HASH}
-                </div>
-            </Option>
             {
                 settings?.serverVersion &&
                     <Option label={t('SETTINGS_SERVER_VERSION')}>

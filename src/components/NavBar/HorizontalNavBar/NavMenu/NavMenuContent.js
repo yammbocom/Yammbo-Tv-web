@@ -11,7 +11,6 @@ const { default: useFullscreen } = require('stremio/common/useFullscreen');
 const useProfile = require('stremio/common/useProfile');
 const usePWA = require('stremio/common/usePWA');
 const useInstallPrompt = require('stremio/common/useInstallPrompt');
-const useTorrent = require('stremio/common/useTorrent');
 const { withCoreSuspender } = require('stremio/common/CoreSuspender');
 const useStreamingServer = require('stremio/common/useStreamingServer');
 const useYamboUser = require('stremio/common/useYamboUser');
@@ -39,7 +38,6 @@ const NavMenuContent = ({ onClick }) => {
     const yamboInstallL = useYamboInstallLabels(i18n);
     const { canInstall: yamboCanInstall, promptInstall: yamboPromptInstall } = useInstallPrompt();
     const streamingServer = useStreamingServer();
-    const { createTorrentFromMagnet } = useTorrent();
     const [fullscreen, requestFullscreen, exitFullscreen] = useFullscreen();
     const [isIOSPWA, isAndroidPWA] = usePWA();
     // Ya instalada en iPhone/iPad, la guía no aporta nada: /install (TV y otros).
@@ -57,14 +55,6 @@ const NavMenuContent = ({ onClick }) => {
                 action: 'Logout'
             }
         });
-    }, []);
-    const onPlayMagnetLinkClick = React.useCallback(async () => {
-        try {
-            const clipboardText = await navigator.clipboard.readText();
-            createTorrentFromMagnet(clipboardText);
-        } catch(e) {
-            console.error(e);
-        }
     }, []);
     return (
         <div className={classnames(styles['nav-menu-container'], 'animation-fade-in', { [styles['with-warning']]: !streamingServerWarningDismissed } )} onClick={onClick}>
@@ -138,10 +128,7 @@ const NavMenuContent = ({ onClick }) => {
                     <Icon className={styles['icon']} name={'addons-outline'} />
                     <div className={styles['nav-menu-option-label']}>{ t('ADDONS') }</div>
                 </Button>
-                <Button className={styles['nav-menu-option-container']} title={ t('PLAY_URL_MAGNET_LINK') } onClick={onPlayMagnetLinkClick}>
-                    <Icon className={styles['icon']} name={'magnet-link'} />
-                    <div className={styles['nav-menu-option-label']}>{ t('PLAY_URL_MAGNET_LINK') }</div>
-                </Button>
+                {/* Yammbo: sin "Reproducir URL / enlace magnet". */}
                 <Button className={styles['nav-menu-option-container']} title={ t('HELP_FEEDBACK') } href={'/help'} target={'_blank'}>
                     <Icon className={styles['icon']} name={'help'} />
                     <div className={styles['nav-menu-option-label']}>{ t('HELP_FEEDBACK') }</div>

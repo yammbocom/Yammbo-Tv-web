@@ -21,10 +21,8 @@ const Player = forwardRef<HTMLDivElement, Props>(({ profile }: Props, ref) => {
         subtitlesOutlineColorInput,
         assSubtitlesStylingToggle,
         audioLanguageSelect,
-        surroundSoundToggle,
         seekTimeDurationSelect,
         seekShortTimeDurationSelect,
-        playInExternalPlayerSelect,
         nextVideoPopupDurationSelect,
         bingeWatchingToggle,
         playInBackgroundToggle,
@@ -74,12 +72,6 @@ const Player = forwardRef<HTMLDivElement, Props>(({ profile }: Props, ref) => {
                         {...audioLanguageSelect}
                     />
                 </Option>
-                <Option label={'SETTINGS_SURROUND_SOUND'}>
-                    <Toggle
-                        tabIndex={-1}
-                        {...surroundSoundToggle}
-                    />
-                </Option>
             </Category>
             <Category icon={'remote'} label={'SETTINGS_SECTION_CONTROLS'}>
                 <Option label={'SETTINGS_SEEK_KEY'}>
@@ -116,50 +108,49 @@ const Player = forwardRef<HTMLDivElement, Props>(({ profile }: Props, ref) => {
                     />
                 </Option>
             </Category>
-            <Category icon={'glasses'} label={'SETTINGS_SECTION_ADVANCED'}>
-                <Option label={'SETTINGS_PLAY_IN_EXTERNAL_PLAYER'}>
-                    <MultiselectMenu
-                        className={'multiselect'}
-                        {...playInExternalPlayerSelect}
-                    />
-                </Option>
-                {
-                    shell.active &&
-                        <Option label={'SETTINGS_HWDEC'}>
-                            <Toggle
-                                tabIndex={-1}
-                                {...hardwareDecodingToggle}
-                            />
-                        </Option>
-                }
-                {
-                    shell.active && platform.name === 'windows' &&
-                        <Option label={'SETTINGS_VIDEO_MODE'}>
-                            <MultiselectMenu
-                                className={'multiselect'}
-                                {...videoModeSelect}
-                            />
-                        </Option>
-                }
-                {
-                    shell.active &&
-                        <Option label={'SETTINGS_PAUSE_MINIMIZED'}>
-                            <Toggle
-                                tabIndex={-1}
-                                {...pauseOnMinimizeToggle}
-                            />
-                        </Option>
-                }
-                {
-                    shell.active &&
-                        <Option label={'SETTINGS_ASS_SUBTITLES_STYLING'}>
-                            <Toggle
-                                tabIndex={-1}
-                                {...assSubtitlesStylingToggle}
-                            />
-                        </Option>
-                }
-            </Category>
+            {
+                // Yammbo: sin "reproducir en reproductor externo" ni "sonido envolvente";
+                // lo que queda de Avanzado solo existe en la app de escritorio.
+                shell.active &&
+                    <Category icon={'glasses'} label={'SETTINGS_SECTION_ADVANCED'}>
+                        {
+                            shell.active &&
+                                <Option label={'SETTINGS_HWDEC'}>
+                                    <Toggle
+                                        tabIndex={-1}
+                                        {...hardwareDecodingToggle}
+                                    />
+                                </Option>
+                        }
+                        {
+                            shell.active && platform.name === 'windows' &&
+                                <Option label={'SETTINGS_VIDEO_MODE'}>
+                                    <MultiselectMenu
+                                        className={'multiselect'}
+                                        {...videoModeSelect}
+                                    />
+                                </Option>
+                        }
+                        {
+                            shell.active &&
+                                <Option label={'SETTINGS_PAUSE_MINIMIZED'}>
+                                    <Toggle
+                                        tabIndex={-1}
+                                        {...pauseOnMinimizeToggle}
+                                    />
+                                </Option>
+                        }
+                        {
+                            shell.active &&
+                                <Option label={'SETTINGS_ASS_SUBTITLES_STYLING'}>
+                                    <Toggle
+                                        tabIndex={-1}
+                                        {...assSubtitlesStylingToggle}
+                                    />
+                                </Option>
+                        }
+                    </Category>
+            }
         </Section>
     );
 });

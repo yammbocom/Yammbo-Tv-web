@@ -24,6 +24,13 @@ const useTranslate = () => {
 
             if (type && withType) {
                 const translatedType = stringWithPrefix(type, 'TYPE_');
+                // Yammbo: sin sufijo " - <tipo>" si el nombre ya contiene el tipo
+                // ("Películas populares - Película"); "Acción - Película" lo conserva.
+                const plain = (text) => String(text).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+                const typeStem = plain(translatedType).trim().replace(/s$/, '');
+                if (typeStem && plain(translatedName).includes(typeStem)) {
+                    return translatedName;
+                }
                 return `${translatedName} - ${translatedType}`;
             }
 
