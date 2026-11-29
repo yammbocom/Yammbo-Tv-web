@@ -47,16 +47,19 @@
 
 // Yammbo: en móvil la barra de abajo es una píldora flotante (como la app de
 // Android): márgenes laterales, separada del borde y, en iPhone, por encima de
-// la raya de inicio. El contenido termina justo encima de la píldora, así que
-// el último elemento de cualquier lista sigue siendo alcanzable.
+// la raya de inicio. El contenido llega hasta abajo y se ve por detrás y
+// alrededor de la píldora (sin franja negra); cada sección añade al final de
+// su zona con scroll --yammbo-nav-clearance para que el último elemento no
+// quede tapado. Fuera de este media la variable no existe (fallback 0).
 @media @bottom-nav-bar {
     .main-nav-bars-container {
         --yammbo-pill-height: 4.25rem;
         --yammbo-pill-bottom: max(0.75rem, var(--home-indicator-pad));
+        --yammbo-nav-clearance: calc(var(--yammbo-pill-height) + var(--yammbo-pill-bottom) + 0.75rem);
 
         .nav-content-container {
             left: 0;
-            bottom: calc(var(--yammbo-pill-height) + var(--yammbo-pill-bottom) + 0.5rem);
+            bottom: 0;
         }
 
         .vertical-nav-bar {

@@ -239,3 +239,11 @@
         }
     }
 }
+
+// Yammbo: en móvil el contenido pasa por detrás de la píldora flotante; hueco
+// final para que el último elemento quede por encima de ella.
+@media @bottom-nav-bar {
+    html .board-container .board-content-container .board-content {
+        padding-bottom: calc(1rem + var(--yammbo-nav-clearance, 0px));
+    }
+}
