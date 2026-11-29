@@ -13,6 +13,7 @@ const classnames = require('classnames');
 const { useTranslation } = require('react-i18next');
 const { default: Icon } = require('@stremio/stremio-icons/react');
 const { MainNavBars } = require('stremio/components');
+const { MicIcon } = require('stremio/components/NavBar/VerticalNavBar/NavTabButton/yamboTabIcons');
 const styles = require('./styles');
 
 const API = '/api/app-tv/podcasts';
@@ -24,12 +25,15 @@ const STORAGE_KEY = 'yamboPodcastsQuery';
 const PODCAST_ID = /^MPSP[\w-]{8,80}$/;
 const VIDEO_ID = /^[\w-]{11}$/;
 const MAX_CACHE = 100;
+const YOUTUBE_ORIGIN = 'https://www.youtube-nocookie.com';
+// Códigos de error del reproductor embebido: 100 no existe/privado; 101/150/153 el dueño no permite incrustarlo.
+const EMBED_ERRORS = [100, 101, 150, 153];
 
 const T = {
-    es: { title: 'Podcasts', search: 'Buscar podcasts', clear: 'Borrar', noResults: 'Sin resultados', error: 'No se pudo cargar.', retry: 'Reintentar', back: 'Volver', more: 'Ver más', less: 'Ver menos', episodes: 'Episodios', moreEpisodes: 'Mostrar más episodios', close: 'Cerrar', notFound: 'Podcast no encontrado', noEpisodes: 'Este podcast no tiene episodios.' },
-    en: { title: 'Podcasts', search: 'Search podcasts', clear: 'Clear', noResults: 'No results', error: 'Could not be loaded.', retry: 'Retry', back: 'Back', more: 'See more', less: 'See less', episodes: 'Episodes', moreEpisodes: 'Show more episodes', close: 'Close', notFound: 'Podcast not found', noEpisodes: 'This podcast has no episodes.' },
-    pt: { title: 'Podcasts', search: 'Buscar podcasts', clear: 'Limpar', noResults: 'Sem resultados', error: 'Não foi possível carregar.', retry: 'Tentar de novo', back: 'Voltar', more: 'Ver mais', less: 'Ver menos', episodes: 'Episódios', moreEpisodes: 'Mostrar mais episódios', close: 'Fechar', notFound: 'Podcast não encontrado', noEpisodes: 'Este podcast não tem episódios.' },
-    fr: { title: 'Podcasts', search: 'Rechercher des podcasts', clear: 'Effacer', noResults: 'Aucun résultat', error: 'Impossible de charger.', retry: 'Réessayer', back: 'Retour', more: 'Voir plus', less: 'Voir moins', episodes: 'Épisodes', moreEpisodes: 'Afficher plus d\'épisodes', close: 'Fermer', notFound: 'Podcast introuvable', noEpisodes: 'Ce podcast n\'a aucun épisode.' },
+    es: { title: 'Podcasts', search: 'Buscar podcasts', clear: 'Borrar', noResults: 'Sin resultados', error: 'No se pudo cargar.', retry: 'Reintentar', back: 'Volver', more: 'Ver más', less: 'Ver menos', episodes: 'Episodios', moreEpisodes: 'Mostrar más episodios', close: 'Cerrar', notFound: 'Podcast no encontrado', noEpisodes: 'Este podcast no tiene episodios.', openYoutube: 'Abrir en YouTube', cantPlay: 'Este episodio no se puede reproducir aquí', nextEpisode: 'Siguiente episodio' },
+    en: { title: 'Podcasts', search: 'Search podcasts', clear: 'Clear', noResults: 'No results', error: 'Could not be loaded.', retry: 'Retry', back: 'Back', more: 'See more', less: 'See less', episodes: 'Episodes', moreEpisodes: 'Show more episodes', close: 'Close', notFound: 'Podcast not found', noEpisodes: 'This podcast has no episodes.', openYoutube: 'Open in YouTube', cantPlay: 'This episode can\'t be played here', nextEpisode: 'Next episode' },
+    pt: { title: 'Podcasts', search: 'Buscar podcasts', clear: 'Limpar', noResults: 'Sem resultados', error: 'Não foi possível carregar.', retry: 'Tentar de novo', back: 'Voltar', more: 'Ver mais', less: 'Ver menos', episodes: 'Episódios', moreEpisodes: 'Mostrar mais episódios', close: 'Fechar', notFound: 'Podcast não encontrado', noEpisodes: 'Este podcast não tem episódios.', openYoutube: 'Abrir no YouTube', cantPlay: 'Este episódio não pode ser reproduzido aqui', nextEpisode: 'Próximo episódio' },
+    fr: { title: 'Podcasts', search: 'Rechercher des podcasts', clear: 'Effacer', noResults: 'Aucun résultat', error: 'Impossible de charger.', retry: 'Réessayer', back: 'Retour', more: 'Voir plus', less: 'Voir moins', episodes: 'Épisodes', moreEpisodes: 'Afficher plus d\'épisodes', close: 'Fermer', notFound: 'Podcast introuvable', noEpisodes: 'Ce podcast n\'a aucun épisode.', openYoutube: 'Ouvrir dans YouTube', cantPlay: 'Cet épisode ne peut pas être lu ici', nextEpisode: 'Épisode suivant' },
 };
 
 // Caché de la sesión (promesas): volver de la ficha o cambiar de pestaña no
@@ -191,13 +195,16 @@ let openedFromList = false;
 const Cover = ({ src, className }) => {
     const [failed, setFailed] = React.useState(false);
     React.useEffect(() => setFailed(false), [src]);
+    // Yammbo: algunas portadas (i.ytimg.com) dan 404: la imagen se descarta y queda un micrófono sobre fondo oscuro.
     return (
         <div className={classnames(styles['cover'], className)}>
             {
                 src && !failed ?
                     <img className={styles['cover-image']} src={src} alt={' '} loading={'lazy'} decoding={'async'} draggable={false} onError={() => setFailed(true)} />
                     :
-                    null
+                    <div className={styles['cover-placeholder']}>
+                        <MicIcon className={styles['cover-placeholder-icon']} />
+                    </div>
             }
         </div>
     );
@@ -326,6 +333,83 @@ const Home = ({ text }) => {
     );
 };
 
+// Yammbo: reproductor del episodio. Algunos vídeos tienen la incrustación desactivada (o YouTube
+// pide verificación dentro del iframe): se escucha el onError del reproductor por postMessage y, si
+// falla, el iframe sale del DOM y se muestra un aviso con salida a YouTube / siguiente episodio.
+// El padre lo monta con key = id del episodio, así el estado de error empieza limpio en cada episodio.
+const Player = ({ episode, text, onClose, onNext }) => {
+    const iframeRef = React.useRef(null);
+    const [failed, setFailed] = React.useState(false);
+    React.useEffect(() => {
+        setFailed(false);
+        const onMessage = (event) => {
+            const frame = iframeRef.current;
+            if (!frame || event.source !== frame.contentWindow || event.origin !== YOUTUBE_ORIGIN) {
+                return;
+            }
+            let data = event.data;
+            if (typeof data === 'string') {
+                try {
+                    data = JSON.parse(data);
+                } catch (_) {
+                    return;
+                }
+            }
+            if (data && typeof data === 'object' && data.event === 'onError' && EMBED_ERRORS.includes(Number(data.info))) {
+                setFailed(true);
+            }
+        };
+        window.addEventListener('message', onMessage);
+        return () => window.removeEventListener('message', onMessage);
+    }, [episode.id]);
+    const onLoad = React.useCallback(() => {
+        // Sin este "listening" el reproductor no avisa de sus eventos.
+        const frame = iframeRef.current;
+        if (frame && frame.contentWindow) {
+            frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: episode.id, channel: 'widget' }), YOUTUBE_ORIGIN);
+        }
+    }, [episode.id]);
+    const youtubeUrl = `https://www.youtube.com/watch?v=${episode.id}`;
+    return (
+        <div className={styles['player']}>
+            <div className={styles['player-frame']}>
+                {
+                    failed ?
+                        <div className={styles['player-error']}>
+                            <div className={styles['player-error-text']}>{text.cantPlay}</div>
+                            <div className={styles['player-error-actions']}>
+                                <a className={styles['player-error-button']} href={youtubeUrl} target={'_blank'} rel={'noopener noreferrer'}>{text.openYoutube}</a>
+                                {
+                                    onNext ?
+                                        <button type={'button'} className={classnames(styles['player-error-button'], styles['secondary'])} onClick={onNext}>{text.nextEpisode}</button>
+                                        :
+                                        null
+                                }
+                            </div>
+                        </div>
+                        :
+                        <iframe
+                            ref={iframeRef}
+                            className={styles['player-iframe']}
+                            src={`${YOUTUBE_ORIGIN}/embed/${episode.id}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
+                            title={episode.title}
+                            allow={'autoplay; encrypted-media; picture-in-picture; fullscreen'}
+                            allowFullScreen={true}
+                            onLoad={onLoad}
+                        />
+                }
+            </div>
+            <div className={styles['player-bar']}>
+                <div className={styles['player-title']}>{episode.title}</div>
+                <a className={styles['player-link']} href={youtubeUrl} target={'_blank'} rel={'noopener noreferrer'}>{text.openYoutube}</a>
+                <button type={'button'} className={styles['player-close']} title={text.close} onClick={onClose}>
+                    <Icon className={styles['player-close-icon']} name={'close'} />
+                </button>
+            </div>
+        </div>
+    );
+};
+
 const Detail = ({ id, text }) => {
     const [state, retry] = useJson(`${API}/show/${id}`);
     const podcast = React.useMemo(() => toPodcast(state.data), [state.data]);
@@ -340,29 +424,19 @@ const Detail = ({ id, text }) => {
         }
     }, []);
     const playingEpisode = podcast && playing ? podcast.episodes.find((episode) => episode.id === playing) : null;
+    const nextEpisode = playingEpisode ? podcast.episodes[podcast.episodes.indexOf(playingEpisode) + 1] || null : null;
     const longDescription = !!podcast && podcast.description.length > DESCRIPTION_LIMIT;
     return (
         <React.Fragment>
             {
                 playingEpisode ?
-                    <div className={styles['player']}>
-                        <div className={styles['player-frame']}>
-                            <iframe
-                                key={playingEpisode.id}
-                                className={styles['player-iframe']}
-                                src={`https://www.youtube-nocookie.com/embed/${playingEpisode.id}?autoplay=1&playsinline=1&rel=0`}
-                                title={playingEpisode.title}
-                                allow={'autoplay; encrypted-media; picture-in-picture; fullscreen'}
-                                allowFullScreen={true}
-                            />
-                        </div>
-                        <div className={styles['player-bar']}>
-                            <div className={styles['player-title']}>{playingEpisode.title}</div>
-                            <button type={'button'} className={styles['player-close']} title={text.close} onClick={() => setPlaying(null)}>
-                                <Icon className={styles['player-close-icon']} name={'close'} />
-                            </button>
-                        </div>
-                    </div>
+                    <Player
+                        key={playingEpisode.id}
+                        episode={playingEpisode}
+                        text={text}
+                        onClose={() => setPlaying(null)}
+                        onNext={nextEpisode ? () => setPlaying(nextEpisode.id) : null}
+                    />
                     :
                     null
             }

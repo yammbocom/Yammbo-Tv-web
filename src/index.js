@@ -60,7 +60,7 @@ const yamboTranslationOverrides = {
         YAMBO_TAB_SEARCH: 'Buscar',
         YAMBO_TAB_ACCOUNT: 'Mi cuenta',
         // Yammbo: textos de búsqueda y ficha; "Ver Todo" -> "Ver todo".
-        SEARCH_OR_PASTE_LINK: 'Buscar películas y series',
+        SEARCH_OR_PASTE_LINK: 'Buscar',
         YAMBO_SHOW_DETAILS: 'Ver ficha',
         BUTTON_SEE_ALL: 'Ver todo',
         YAMBO_ADDON_ADULT_BLOCKED: 'Este complemento se declara de contenido para adultos, así que no se puede instalar en Yammbo Tv.',
@@ -80,7 +80,7 @@ const yamboTranslationOverrides = {
         YAMBO_TAB_SEARCH: 'Buscar',
         YAMBO_TAB_ACCOUNT: 'Minha conta',
         // Yammbo: textos de busca e ficha; "Ver Tudo" -> "Ver tudo".
-        SEARCH_OR_PASTE_LINK: 'Buscar filmes e séries',
+        SEARCH_OR_PASTE_LINK: 'Buscar',
         YAMBO_SHOW_DETAILS: 'Ver detalhes',
         BUTTON_SEE_ALL: 'Ver tudo',
         YAMBO_ADDON_ADULT_BLOCKED: 'Este complemento declara conteúdo adulto, portanto não pode ser instalado no Yammbo Tv.',
@@ -100,7 +100,7 @@ const yamboTranslationOverrides = {
         YAMBO_TAB_SEARCH: 'Rechercher',
         YAMBO_TAB_ACCOUNT: 'Mon compte',
         // Yammbo: textos de recherche et fiche (BUTTON_SEE_ALL en fr ya es "Voir tous", sin cambios).
-        SEARCH_OR_PASTE_LINK: 'Rechercher films et séries',
+        SEARCH_OR_PASTE_LINK: 'Rechercher',
         YAMBO_SHOW_DETAILS: 'Voir la fiche',
         YAMBO_ADDON_ADULT_BLOCKED: 'Ce module déclare du contenu pour adultes, il ne peut donc pas être installé sur Yammbo Tv.',
         ADDON_YAMMBO: 'Sélection Yammbo',
