@@ -33,6 +33,7 @@ const VerticalNavBar = React.memo(({ className, selected, tabs }) => {
                             href={tab.href}
                             logo={tab.logo}
                             icon={tab.icon}
+                            svg={tab.svg}
                             label={t(tab.label)}
                             onClick={typeof tab.onClick === 'function' ? tab.onClick : onTabClick}
                         />
@@ -54,6 +55,7 @@ VerticalNavBar.propTypes = {
         label: PropTypes.string,
         logo: PropTypes.string,
         icon: PropTypes.string,
+        svg: PropTypes.node,
         href: PropTypes.string,
         onClick: PropTypes.func
     }))

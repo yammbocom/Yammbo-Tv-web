@@ -5,31 +5,60 @@
 // atrás tenía que deshacerlas una a una: "hay que darle 2 o 3 veces".
 
 // Rutas raíz: las pestañas de la barra de navegación.
-const ROOT_ROUTE = /^#?\/?(?:(?:board|tv|discover|library|addons|settings|search)(?:\/.*)?)?(?:\?.*)?$/;
+const ROOT_ROUTE = /^#?\/?(?:(?:board|tv|discover|library|addons|settings|search|podcasts|account)(?:\/.*)?)?(?:\?.*)?$/;
 const HOME_ROUTE = /^#?\/?(?:board)?(?:\?.*)?$/;
 
 const isRootRoute = (hash) => ROOT_ROUTE.test(hash);
 const isHomeRoute = (hash) => HOME_ROUTE.test(hash);
 
-// Marca cada entrada nueva del historial con {yamboEntry, yamboFromHome}.
+// Marca cada entrada nueva del historial con
+// {yamboEntry, yamboFromHome, yamboDepth, yamboParent, yamboRootFromHome}.
 // Una entrada con `state === null` en un `hashchange` es nueva (push); una ya
 // marcada es una vuelta atrás/adelante. Así la marca de "vengo del inicio" la
 // lleva cualquier camino que salga del inicio (barra de búsqueda, menú,
 // atajos de teclado), no solo la barra de pestañas.
+// Profundidad: 0 = inicio; cada entrada apilada suma 1 a la anterior. Así una
+// subpágina empujada desde una pestaña (Mi cuenta → Biblioteca, Podcasts →
+// ficha) sabe cuántas entradas hay que deshacer para volver a la pestaña o al
+// inicio. `yamboParent` es el hash de la entrada anterior;
+// `yamboRootFromHome` dice si la cadena de entradas arrancó en el inicio.
 let lastHash = typeof window !== 'undefined' ? (window.location.hash || '#/') : '#/';
-const markEntry = (fromHome) => {
-    window.history.replaceState({ yamboEntry: true, yamboFromHome: fromHome }, '');
+let lastDepth = 0;
+let lastChainFromHome = false;
+const markEntry = (state) => {
+    window.history.replaceState(state, '');
+};
+// Estado de la entrada actual, para los datos de la "entrada anterior".
+const trackEntry = (current) => {
+    const state = window.history.state || {};
+    lastDepth = isHomeRoute(current) ? 0 : (state.yamboDepth ?? 0);
+    lastChainFromHome = !isHomeRoute(current) && !!(state.yamboFromHome || state.yamboRootFromHome);
+    lastHash = current;
 };
 if (typeof window !== 'undefined') {
     if (window.history.state === null) {
-        markEntry(false);
+        markEntry({
+            yamboEntry: true,
+            yamboFromHome: false,
+            yamboDepth: isHomeRoute(lastHash) ? 0 : 1,
+            yamboParent: null,
+            yamboRootFromHome: false
+        });
     }
+    trackEntry(lastHash);
     window.addEventListener('hashchange', () => {
         const current = window.location.hash || '#/';
         if (window.history.state === null) {
-            markEntry(isHomeRoute(lastHash) && !isHomeRoute(current) && isRootRoute(current));
+            const home = isHomeRoute(current);
+            markEntry({
+                yamboEntry: true,
+                yamboFromHome: isHomeRoute(lastHash) && !home && isRootRoute(current),
+                yamboDepth: home ? 0 : lastDepth + 1,
+                yamboParent: lastHash,
+                yamboRootFromHome: !home && (isHomeRoute(lastHash) || lastChainFromHome)
+            });
         }
-        lastHash = current;
+        trackEntry(current);
     });
     // En una ficha el servidor pone ?ver=tipo/id en la URL (shareSync, con
     // replaceState). Al volver atrás desde o hacia esa entrada cambia algo más
@@ -61,10 +90,54 @@ const replaceHash = (href) => {
     window.dispatchEvent(new HashChangeEvent('hashchange', { oldURL, newURL: url.href }));
 };
 
+// Vuelve `steps` entradas atrás y, cuando el navegador aterriza (popstate, o
+// 300 ms si no llega), ejecuta `action` una sola vez.
+// Yammbo: mientras un `history.go()` propio está en vuelo, el estado aún es el
+// de la entrada profunda; un segundo toque lanzaría otro `go()` y podría sacar
+// al usuario del sitio. Se ignoran los toques hasta que llega el `popstate`
+// (o, si nunca llega, hasta 1 s después).
+let pendingTimer = null;
+const setPending = (on) => {
+    clearTimeout(pendingTimer);
+    pendingTimer = on ? setTimeout(() => setPending(false), 1000) : null;
+};
+const isPending = () => pendingTimer !== null;
+if (typeof window !== 'undefined') {
+    window.addEventListener('popstate', () => setPending(false));
+}
+const goBack = (steps) => {
+    setPending(true);
+    window.history.go(-steps);
+};
+
+// Retrocede `steps` entradas y, al aterrizar (popstate), ejecuta `action`.
+// Sin popstate en 1 s no se hace nada: reemplazar a ciegas pisaría la entrada
+// profunda si el popstate solo llega tarde.
+const goBackThen = (steps, action) => {
+    let done = false;
+    const run = () => {
+        window.removeEventListener('popstate', run);
+        clearTimeout(timer);
+        if (done) {
+            return;
+        }
+        done = true;
+        action();
+    };
+    const timer = setTimeout(() => {
+        done = true;
+        window.removeEventListener('popstate', run);
+    }, 1000);
+    window.addEventListener('popstate', run);
+    goBack(steps);
+};
+
 // Clic en una pestaña. Deja el historial como en una app: [inicio, pestaña].
 // Desde el inicio se apila una entrada; entre pestañas se reemplaza; volver al
-// inicio desde una pestaña que salió de él es un `back()`. Devuelve true si se
-// encargó de la navegación (el llamador hace preventDefault).
+// inicio desde una pestaña que salió de él deshace las entradas apiladas.
+// Con subpáginas (profundidad >= 2) se vuelve a la pestaña de profundidad 1 en
+// vez de apilar/reemplazar sobre la subpágina. Devuelve true si se encargó de
+// la navegación (el llamador hace preventDefault).
 const navigateTab = (href) => {
     if (typeof href !== 'string' || !href.startsWith('#')) {
         return false;
@@ -73,7 +146,7 @@ const navigateTab = (href) => {
     if (!isRootRoute(current)) {
         return false;
     }
-    if (current === href) {
+    if (current === href || isPending()) {
         return true;
     }
     if (isHomeRoute(current)) {
@@ -81,9 +154,24 @@ const navigateTab = (href) => {
         window.location.href = href;
         return true;
     }
-    const fromHome = !!(window.history.state && window.history.state.yamboFromHome);
-    if (isHomeRoute(href) && fromHome) {
-        window.history.back();
+    const state = window.history.state || {};
+    const fromHome = !!state.yamboFromHome;
+    const depth = typeof state.yamboDepth === 'number' ? state.yamboDepth : (fromHome ? 1 : 0);
+    const cameFromHome = (depth === 1 && fromHome) || (depth > 1 && !!state.yamboRootFromHome);
+    if (isHomeRoute(href) && depth >= 1 && cameFromHome) {
+        goBack(depth);
+        return true;
+    }
+    if (depth >= 2 && href === state.yamboParent) {
+        goBack(1);
+        return true;
+    }
+    if (depth >= 2 && isRootRoute(href)) {
+        goBackThen(depth - 1, () => {
+            if ((window.location.hash || '#/') !== href) {
+                replaceHash(href);
+            }
+        });
         return true;
     }
     replaceHash(href);

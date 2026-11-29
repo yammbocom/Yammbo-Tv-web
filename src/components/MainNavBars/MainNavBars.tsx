@@ -3,16 +3,26 @@
 import React, { memo } from 'react';
 import classnames from 'classnames';
 import { VerticalNavBar, HorizontalNavBar } from 'stremio/components/NavBar';
+import { HomeIcon, TvIcon, MicIcon, SearchIcon, AccountIcon } from 'stremio/components/NavBar/VerticalNavBar/NavTabButton/yamboTabIcons';
 import styles from './MainNavBars.less';
 
+// Yammbo Tv: cinco pestañas, como la app de Android. Descubrir, Biblioteca,
+// Complementos y Ajustes salen de la barra y se llegan desde "Mi cuenta".
 const TABS = [
-    { id: 'board', label: 'Board', icon: 'home', href: '#/' },
-    { id: 'livetv', label: 'TV', icon: 'tv', href: '#/tv' },
-    { id: 'discover', label: 'Discover', icon: 'discover', href: '#/discover' },
-    { id: 'library', label: 'Library', icon: 'library', href: '#/library' },
-    { id: 'addons', label: 'ADDONS', icon: 'addons', href: '#/addons' },
-    { id: 'settings', label: 'SETTINGS', icon: 'settings', href: '#/settings' },
+    { id: 'board', label: 'YAMBO_TAB_HOME', svg: <HomeIcon />, href: '#/' },
+    { id: 'livetv', label: 'YAMBO_TAB_TV', svg: <TvIcon />, href: '#/tv' },
+    { id: 'podcasts', label: 'YAMBO_TAB_PODCASTS', svg: <MicIcon />, href: '#/podcasts' },
+    { id: 'search', label: 'YAMBO_TAB_SEARCH', svg: <SearchIcon />, href: '#/search' },
+    { id: 'account', label: 'YAMBO_TAB_ACCOUNT', svg: <AccountIcon />, href: '#/account' },
 ];
+
+// Yammbo Tv: las secciones que ya no tienen pestaña propia iluminan "Mi cuenta".
+const ROUTE_TAB: Record<string, string> = {
+    library: 'account',
+    discover: 'account',
+    addons: 'account',
+    settings: 'account',
+};
 
 type Props = {
     className: string,
@@ -35,7 +45,7 @@ const MainNavBars = memo(({ className, route, query, children }: Props) => {
             />
             <VerticalNavBar
                 className={styles['vertical-nav-bar']}
-                selected={route}
+                selected={route && ROUTE_TAB[route] ? ROUTE_TAB[route] : route}
                 tabs={TABS}
             />
             <div className={styles['nav-content-container']}>{children}</div>

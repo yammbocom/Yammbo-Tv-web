@@ -7,7 +7,8 @@ const { default: Icon } = require('@stremio/stremio-icons/react');
 const { Button, Image } = require('stremio/components');
 const styles = require('./styles');
 
-const NavTabButton = ({ className, logo, icon, label, href, selected, onClick }) => {
+// Yammbo Tv: `svg` es un nodo React con el icono ya dibujado (ver yamboTabIcons).
+const NavTabButton = ({ className, logo, icon, svg, label, href, selected, onClick }) => {
     const renderLogoFallback = React.useCallback(() => (
         typeof icon === 'string' && icon.length > 0 ?
             <Icon className={styles['icon']} name={icon} />
@@ -34,10 +35,13 @@ const NavTabButton = ({ className, logo, icon, label, href, selected, onClick })
                         renderFallback={renderLogoFallback}
                     />
                     :
-                    typeof icon === 'string' && icon.length > 0 ?
-                        <Icon className={styles['icon']} name={selected ? icon : `${icon}-outline`} />
+                    React.isValidElement(svg) ?
+                        <div className={styles['svg-icon']}>{svg}</div>
                         :
-                        null
+                        typeof icon === 'string' && icon.length > 0 ?
+                            <Icon className={styles['icon']} name={selected ? icon : `${icon}-outline`} />
+                            :
+                            null
             }
             {
                 typeof label === 'string' && label.length > 0 ?
@@ -53,6 +57,7 @@ NavTabButton.propTypes = {
     className: PropTypes.string,
     logo: PropTypes.string,
     icon: PropTypes.string,
+    svg: PropTypes.node,
     label: PropTypes.string,
     href: PropTypes.string,
     selected: PropTypes.bool,

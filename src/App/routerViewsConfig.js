@@ -28,6 +28,14 @@ const routerViewsConfig = [
             component: routes.LiveTv
         },
         {
+            ...routesRegexp.podcasts,
+            component: routes.Podcasts
+        },
+        {
+            ...routesRegexp.account,
+            component: routes.Account
+        },
+        {
             ...routesRegexp.calendar,
             component: routes.LiveTv
         },

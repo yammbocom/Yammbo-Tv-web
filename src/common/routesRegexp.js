@@ -21,6 +21,15 @@ const routesRegexp = {
         regexp: /^\/tv$/,
         urlParamsNames: []
     },
+    // Yammbo Tv: podcasts (lista y ficha de un podcast) y "Mi cuenta".
+    podcasts: {
+        regexp: /^\/podcasts(?:\/([^/]+))?$/,
+        urlParamsNames: ['id']
+    },
+    account: {
+        regexp: /^\/account$/,
+        urlParamsNames: []
+    },
     // Yammbo TV: el calendario se retiró; los enlaces viejos abren TV en vivo.
     calendar: {
         regexp: /^\/calendar(?:\/([^/]*)\/([^/]*))?$/,

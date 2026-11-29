@@ -2,6 +2,10 @@
 
 @import (reference) '~stremio/common/screen-sizes.less';
 
+:import('~stremio/components/NavBar/VerticalNavBar/styles.less') {
+    nav-tab-button: nav-tab-button;
+}
+
 .main-nav-bars-container {
     position: relative;
     z-index: 0;
@@ -41,17 +45,45 @@
 // Yammbo: --home-indicator-pad (App/styles.less) = hueco para la raya de inicio.
 @home-indicator-pad: var(--home-indicator-pad);
 
+// Yammbo: en móvil la barra de abajo es una píldora flotante (como la app de
+// Android): márgenes laterales, separada del borde y, en iPhone, por encima de
+// la raya de inicio. El contenido termina justo encima de la píldora, así que
+// el último elemento de cualquier lista sigue siendo alcanzable.
 @media @bottom-nav-bar {
     .main-nav-bars-container {
+        --yammbo-pill-height: 4.25rem;
+        --yammbo-pill-bottom: max(0.75rem, var(--home-indicator-pad));
+
         .nav-content-container {
             left: 0;
-            bottom: calc(var(--vertical-nav-bar-size) + @home-indicator-pad);
+            bottom: calc(var(--yammbo-pill-height) + var(--yammbo-pill-bottom) + 0.5rem);
         }
 
         .vertical-nav-bar {
             top: initial;
-            height: calc(var(--vertical-nav-bar-size) + @home-indicator-pad);
-            padding-bottom: @home-indicator-pad;
+            right: 0.75rem;
+            bottom: var(--yammbo-pill-bottom);
+            left: 0.75rem;
+            width: auto;
+            height: var(--yammbo-pill-height);
+            padding: 0 0.25rem;
+            align-items: stretch;
+            justify-content: space-between;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            border-radius: 1.75rem;
+            background-color: rgba(20, 20, 23, 0.96);
+            box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.45);
+
+            // Cinco columnas iguales.
+            .nav-tab-button {
+                flex: 1 1 0;
+                width: auto;
+                min-width: 0;
+                height: 100%;
+                min-height: 0;
+                border-radius: 1.5rem;
+            }
         }
     }
 

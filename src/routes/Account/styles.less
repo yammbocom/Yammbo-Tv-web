@@ -1,0 +1,203 @@
+// Yammbo Tv: sección "Mi cuenta"
+
+@import (reference) '~stremio/common/screen-sizes.less';
+
+// Misma altura que el resto de secciones (ver LiveTv).
+.account-container {
+    width: 100%;
+    height: calc(100% - var(--safe-area-inset-bottom));
+}
+
+.account-content {
+    width: 100%;
+    height: 100%;
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 0 1rem 2rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+}
+
+.title {
+    padding: 1rem 0 1rem;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #fff;
+}
+
+.profile-card {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 1.25rem;
+    border-radius: 1rem;
+    background-color: #141417;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+
+    .avatar {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 4.5rem;
+        height: 4.5rem;
+        overflow: hidden;
+        border-radius: 50%;
+        background-color: #2a2a2e;
+
+        .avatar-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .avatar-initial {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .avatar-person {
+            width: 2.2rem;
+            height: 2.2rem;
+            color: #8b8b92;
+        }
+    }
+
+    .profile-details {
+        flex: 1 1 10rem;
+        min-width: 0;
+
+        .profile-name {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #fff;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .profile-email {
+            margin-top: 0.15rem;
+            font-size: 0.95rem;
+            color: #8b8b92;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .plan {
+            display: inline-block;
+            margin-top: 0.5rem;
+            padding: 0.2rem 0.7rem;
+            border-radius: 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: #8b8b92;
+
+            &.premium {
+                border-color: #fff;
+                background-color: #fff;
+                font-weight: 700;
+                color: #000;
+            }
+        }
+    }
+
+    .cta {
+        flex: 1 1 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 3rem;
+        padding: 0.7rem 1.4rem;
+        border-radius: 0.75rem;
+        background-color: #fff;
+        font-size: 1rem;
+        font-weight: 700;
+        text-decoration: none;
+        color: #000;
+    }
+}
+
+.list {
+    margin-top: 1.25rem;
+    overflow: hidden;
+    border-radius: 1rem;
+    background-color: #141417;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+
+    .row {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        width: 100%;
+        height: 3.4rem;
+        padding: 0 1rem;
+        border: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        background: transparent;
+        font: inherit;
+        text-align: left;
+        text-decoration: none;
+        color: #fff;
+        cursor: pointer;
+
+        &:first-child {
+            border-top: none;
+        }
+
+        @media (pointer: fine) {
+            &:hover {
+                background-color: rgba(255, 255, 255, 0.05);
+            }
+        }
+
+        .row-icon {
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.6rem;
+            height: 1.6rem;
+
+            .row-icon-svg {
+                width: 1.4rem;
+                height: 1.4rem;
+                color: #8b8b92;
+            }
+        }
+
+        .row-label {
+            flex: 1;
+            min-width: 0;
+            font-size: 1.05rem;
+            font-weight: 500;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .row-chevron {
+            flex: none;
+            width: 1rem;
+            height: 1rem;
+            color: #8b8b92;
+        }
+
+        &.danger {
+            .row-label, .row-icon-svg {
+                color: #ff5a5f;
+            }
+        }
+    }
+}
+
+@media only screen and (max-width: @minimum) {
+    .account-content {
+        padding: 0 0.75rem 1.5rem;
+    }
+}
