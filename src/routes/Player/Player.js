@@ -54,7 +54,7 @@ const Player = ({ urlParams, queryParams }) => {
     // directo (.m3u8/.mp4...). Solo se embeben páginas https de los hosters que
     // devuelve el backend (ComxService::streams): la url sale del enlace
     // #/player/<stream>, así que sin esta lista cualquiera podía montar su página
-    // (o un javascript:) a pantalla completa bajo tv.yammbo.com.
+    // (o un javascript:) a pantalla completa bajo yammbo.tv.
     const yammboEmbedUrl = (() => {
         const stream = player && player.selected ? player.selected.stream : null;
         if (!stream) {

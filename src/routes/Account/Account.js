@@ -46,7 +46,7 @@ const Account = () => {
     const { canInstall, promptInstall } = useInstallPrompt();
     const [isIOSPWA] = usePWA();
     // Ya instalada en iPhone/iPad, la guía no aporta nada: /install (igual que NavMenu).
-    const installHref = yamboIsIOS() && !isIOSPWA ? 'https://tv.yammbo.com/install/ios' : 'https://tv.yammbo.com/install';
+    const installHref = yamboIsIOS() && !isIOSPWA ? '/install/ios' : '/install';
     const name = yamboUser ? String(yamboUser.name || yamboUser.email || '').trim() : '';
     const initial = name.length > 0 ? Array.from(name)[0].toUpperCase() : null;
     const avatar = yamboUser && typeof yamboUser.avatar === 'string' && /^(https?:)?\/\//.test(yamboUser.avatar) ? yamboUser.avatar : null;
@@ -89,7 +89,7 @@ const Account = () => {
                             premium ?
                                 null
                                 :
-                                <a className={styles['cta']} href={'https://tv.yammbo.com/pricing'}>{text.getPremium}</a>
+                                <a className={styles['cta']} href={'/pricing'}>{text.getPremium}</a>
                             :
                             <a className={styles['cta']} href={'/auth/login'}>{text.login}</a>
                     }

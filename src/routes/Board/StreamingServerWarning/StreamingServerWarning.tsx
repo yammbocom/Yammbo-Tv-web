@@ -41,8 +41,8 @@ const StreamingServerWarning = ({ className }: Props) => {
             ? (isEs ? 'Ya puedes verlo aquí. Con la app para Android lo tienes siempre a mano, con tu misma cuenta y tu progreso.' : 'You can already watch it here. The Android app keeps it at hand, with your same account and progress.')
             : (isEs ? 'Ya puedes verlo aquí. También tienes la app para móviles Android, Android TV y Fire TV, con tu misma cuenta y tu progreso.' : 'You can already watch it here. There is also an app for Android phones, Android TV and Fire TV, with your same account and progress.');
     const installHref = isIOS
-        ? 'https://tv.yammbo.com/install/ios'
-        : 'https://tv.yammbo.com/install' + (isAndroid ? '#movil' : '');
+        ? '/install/ios'
+        : '/install' + (isAndroid ? '#movil' : '');
     const installLabel = isIOS
         ? (isEs ? 'Cómo instalarla' : 'How to install it')
         : isAndroid

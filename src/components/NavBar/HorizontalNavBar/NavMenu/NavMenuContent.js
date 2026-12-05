@@ -41,7 +41,7 @@ const NavMenuContent = ({ onClick }) => {
     const [fullscreen, requestFullscreen, exitFullscreen] = useFullscreen();
     const [isIOSPWA, isAndroidPWA] = usePWA();
     // Ya instalada en iPhone/iPad, la guía no aporta nada: /install (TV y otros).
-    const yamboInstallHref = yamboIsIOS() && !isIOSPWA ? 'https://tv.yammbo.com/install/ios' : 'https://tv.yammbo.com/install';
+    const yamboInstallHref = yamboIsIOS() && !isIOSPWA ? '/install/ios' : '/install';
     const streamingServerWarningDismissed = React.useMemo(() => {
         return streamingServer.settings !== null && streamingServer.settings.type === 'Ready' || (
             !isNaN(profile.settings.streamingServerWarningDismissed.getTime()) &&
