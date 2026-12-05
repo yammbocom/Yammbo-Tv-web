@@ -11,6 +11,7 @@ const { useServices } = require('stremio/services');
 const { onFileDrop, useSettings, useProfile, useFullscreen, useBinaryState, useToast, useStreamingServer, withCoreSuspender, CONSTANTS, useShell, usePlatform, onShortcut, useYamboUser } = require('stremio/common');
 const { HorizontalNavBar, Transition, ContextMenu } = require('stremio/components');
 const { yamboPaywallText } = require('stremio/common/yamboPaywall');
+const yamboTelemetry = require('stremio/common/yamboTelemetry');
 const BufferingLoader = require('./BufferingLoader');
 const VolumeChangeIndicator = require('./VolumeChangeIndicator');
 const Error = require('./Error');
@@ -93,6 +94,47 @@ const Player = ({ urlParams, queryParams }) => {
     const routeFocused = useRouteFocused();
     const platform = usePlatform();
     const toast = useToast();
+
+    // Yammbo TV: telemetría de reproducción. El id es el de la serie/película (urlParams.id),
+    // no el del episodio; el episodio sale del videoId. Solo cuenta si el vídeo avanza de verdad.
+    const yamboMeta = player.metaItem && player.metaItem.type === 'Ready' ? player.metaItem.content : null;
+    const yamboPlayId = typeof urlParams.id === 'string' ? urlParams.id : null;
+    const yamboPlayTitle = yamboMeta ? yamboMeta.name : null;
+    const yamboPlayKind = yamboTelemetry.kindFromType(yamboMeta ? yamboMeta.type : urlParams.type);
+    const yamboPlayEpisode = (() => {
+        if (yamboPlayKind !== 'series' || typeof urlParams.videoId !== 'string') {
+            return null;
+        }
+        const episode = yamboMeta ? yamboMeta.videos.find((v) => v.id === urlParams.videoId) : null;
+        if (episode && episode.season && episode.episode) {
+            return `T${episode.season}E${episode.episode}`;
+        }
+        const parts = /^[^:]+:(\d+):(\d+)$/.exec(urlParams.videoId);
+        return parts ? `T${parts[1]}E${parts[2]}` : null;
+    })();
+    // Embed (iframe): se da por reproduciendo cuando el iframe de ese contenido terminó de cargar;
+    // si hay embed solo cuenta el embed (el vídeo nativo no se monta).
+    // La clave es url + contenido + capítulo y se compara en el mismo render: al cambiar de
+    // capítulo el core aún devuelve un rato la url del anterior y no debe contar como cargado.
+    const yamboEmbedKey = `${yammboEmbedUrl || ''}|${yamboPlayId || ''}|${yamboPlayEpisode || ''}`;
+    const yamboEmbedKeyRef = React.useRef(yamboEmbedKey);
+    yamboEmbedKeyRef.current = yamboEmbedKey;
+    const [yamboEmbedLoadedKey, setYamboEmbedLoadedKey] = React.useState(null);
+    const yamboEmbedOnLoad = React.useCallback(() => setYamboEmbedLoadedKey(yamboEmbedKeyRef.current), []);
+    const yamboEmbedLoaded = yamboEmbedLoadedKey === yamboEmbedKey;
+    const yamboPlaying = yammboEmbedUrl ?
+        yamboEmbedLoaded
+        :
+        !yammboNoVideo && video.state.paused === false && !video.state.buffering && video.state.time > 0;
+    React.useEffect(() => {
+        if (yamboPlayId !== null) {
+            yamboTelemetry.playUpdate({ id: yamboPlayId, title: yamboPlayTitle, kind: yamboPlayKind, episode: yamboPlayEpisode }, yamboPlaying, !!yammboEmbedUrl);
+        }
+    }, [yamboPlayId, yamboPlayTitle, yamboPlayKind, yamboPlayEpisode, yamboPlaying, !!yammboEmbedUrl]);
+    // Al salir del reproductor o cambiar de capítulo se cierra la sesión (si no terminó antes).
+    React.useEffect(() => {
+        return () => yamboTelemetry.playEnd('stopped');
+    }, [urlParams.id, urlParams.videoId]);
 
     const [seeking, setSeeking] = React.useState(false);
 
@@ -187,6 +229,7 @@ const Player = ({ urlParams, queryParams }) => {
             return;
         }
 
+        yamboTelemetry.playEnd('ended');
         ended();
         if (window.playerNextVideo !== null) {
             nextVideo();
@@ -201,7 +244,9 @@ const Player = ({ urlParams, queryParams }) => {
 
     const onError = React.useCallback((error) => {
         console.error('Player', error);
+        yamboTelemetry.trackError('player', error && error.message);
         if (error.critical) {
+            yamboTelemetry.playEnd('error');
             setError(error);
         } else {
             toast.show({
@@ -891,6 +936,7 @@ const Player = ({ urlParams, queryParams }) => {
                         key={yammboEmbedUrl}
                         className={classnames(styles['layer'], styles['embed-layer'])}
                         src={yammboEmbedUrl}
+                        onLoad={yamboEmbedOnLoad}
                         sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
                         allowFullScreen
                         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"

@@ -10,6 +10,7 @@ const { withCoreSuspender, getVisibleChildrenRange } = require('stremio/common')
 const { Image, MainNavBars, MetaItem, MetaRow } = require('stremio/components');
 const useSearch = require('./useSearch');
 const { YAMBO_IPTV_ID } = require('stremio/common/yamboAddons');
+const yamboTelemetry = require('stremio/common/yamboTelemetry');
 const styles = require('./styles');
 
 const THRESHOLD = 100;
@@ -35,6 +36,20 @@ const Search = ({ queryParams }) => {
             :
             null;
     }, [search.selected]);
+    // Yammbo TV: telemetría de búsqueda; solo la consulta que se mantiene estable 1,5 s (no cada tecla).
+    const yamboResultsRef = React.useRef(0);
+    yamboResultsRef.current = search.catalogs.reduce((total, catalog) => {
+        return catalog.content?.type === 'Ready' && !isHiddenCatalog(catalog) ? total + catalog.content.content.length : total;
+    }, 0);
+    React.useEffect(() => {
+        if (typeof query !== 'string' || query.trim().length === 0) {
+            return;
+        }
+        const timer = setTimeout(() => {
+            yamboTelemetry.track('search', { q: query.trim().slice(0, 100), results: yamboResultsRef.current });
+        }, 1500);
+        return () => clearTimeout(timer);
+    }, [query]);
     const scrollContainerRef = React.useRef();
     // Las filas ocultas y las vacías no están en el DOM: el rango visible se
     // cuenta en filas pintadas y hay que traducirlo a índices de catálogo antes

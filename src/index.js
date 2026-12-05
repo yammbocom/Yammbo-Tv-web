@@ -21,11 +21,13 @@ const { initReactI18next } = require('react-i18next');
 const stremioTranslations = require('stremio-translations');
 const App = require('./App');
 const { ensureWhoami } = require('stremio/common/useYamboUser');
+const yamboTelemetry = require('stremio/common/yamboTelemetry');
 
 // Yammbo TV: dispara /api/app-tv/whoami ASAP para que el estado de suscripción
 // esté disponible antes del primer render del NavMenu/StreamsList. Si window.YAMBO_USER
 // ya tiene subscription_active (ruta /app inyectó el script), ensureWhoami es no-op.
-ensureWhoami();
+// La telemetría arranca cuando hay usuario (app_open, pantallas, cola de envío).
+ensureWhoami().then(() => yamboTelemetry.start()).catch(() => null);
 
 // Yammbo TV: claves propias y parches sobre stremio-translations.
 //

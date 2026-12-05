@@ -6,6 +6,7 @@ const PropTypes = require('prop-types');
 const classnames = require('classnames');
 const { useServices } = require('stremio/services');
 const { withCoreSuspender } = require('stremio/common');
+const yamboTelemetry = require('stremio/common/yamboTelemetry');
 const { VerticalNavBar, HorizontalNavBar, DelayedRenderer, Image, MetaPreview, ModalDialog } = require('stremio/components');
 const StreamsList = require('./StreamsList');
 const VideosList = require('./VideosList');
@@ -99,6 +100,19 @@ const MetaDetails = ({ urlParams, queryParams }) => {
         });
         return function () { cancelled = true; };
     }, [metaDetails.metaItem, yamboGetUserId]);
+
+    // Yammbo TV: telemetría, una ficha vista por título (no por cada recarga del meta).
+    const yamboViewedMetaId = metaDetails.metaItem !== null && metaDetails.metaItem.content.type === 'Ready' ?
+        metaDetails.metaItem.content.content.id
+        :
+        null;
+    React.useEffect(function () {
+        if (yamboViewedMetaId === null) return;
+        const meta = metaDetails.metaItem.content.content;
+        yamboTelemetry.track('view_meta', {
+            content: { id: meta.id, title: meta.name || null, kind: yamboTelemetry.kindFromType(meta.type) }
+        });
+    }, [yamboViewedMetaId]);
 
     const yamboToggle = React.useCallback(() => {
         if (metaDetails.metaItem === null || metaDetails.metaItem.content.type !== 'Ready') return false;
