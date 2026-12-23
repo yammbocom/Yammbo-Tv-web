@@ -5,10 +5,35 @@
 
 :import('~stremio/components/MetaRow/styles.less') {
     meta-item: meta-item;
+    meta-items-container: meta-items-container;
 }
 
 :import('~stremio/components/MetaRow/MetaRowPlaceholder/styles.less') {
     meta-item-placeholder: meta-item;
+    meta-items-container-placeholder: meta-items-container;
+}
+
+// Yammbo TV: los resultados van en cuadrícula. En una sola línea el móvil
+// escondía 7 de los 10 que da el core por fila (el resto, en "Ver todo").
+// El esqueleto de carga se queda en una línea.
+.search-grid(@columns, @landscape-columns) {
+    @columns-next: (@columns + 1);
+
+    .search-row {
+        .meta-items-container, .meta-items-container-placeholder {
+            grid-template-columns: repeat(@columns, minmax(0, 1fr));
+        }
+
+        .meta-item-placeholder:nth-child(n+@{columns-next}) {
+            display: none;
+        }
+    }
+
+    .search-row-landscape {
+        .meta-items-container {
+            grid-template-columns: repeat(@landscape-columns, minmax(0, 1fr));
+        }
+    }
 }
 
 .search-container {
@@ -25,7 +50,20 @@
         .search-row {
             margin-top: 1rem;
             margin-bottom: 2rem;
+
+            .meta-items-container, .meta-items-container-placeholder {
+                display: grid;
+                grid-auto-rows: max-content;
+                align-items: start;
+            }
+
+            // Huecos con los que MetaRow completa la línea hasta 10.
+            .meta-item:empty {
+                display: none;
+            }
         }
+
+        .search-grid(10, 10);
 
         .search-hints-wrapper {
             display: flex;
@@ -133,21 +171,7 @@
 @media only screen and (max-width: @large) {
     .search-container {
         .search-content {
-            .search-row-poster, .search-row-square {
-                .meta-item, .meta-item-placeholder {
-                    &:nth-child(n+10) {
-                        display: none;
-                    }
-                }
-            }
-
-            .search-row-landscape {
-                .meta-item, .meta-item-placeholder {
-                    &:nth-child(n+9) {
-                        display: none;
-                    }
-                }
-            }
+            .search-grid(9, 8);
         }
     }
 }
@@ -155,21 +179,7 @@
 @media only screen and (max-width: @normal) {
     .search-container {
         .search-content {
-            .search-row-poster, .search-row-square {
-                .meta-item, .meta-item-placeholder {
-                    &:nth-child(n+9) {
-                        display: none;
-                    }
-                }
-            }
-
-            .search-row-landscape {
-                .meta-item, .meta-item-placeholder {
-                    &:nth-child(n+8) {
-                        display: none;
-                    }
-                }
-            }
+            .search-grid(8, 7);
         }
     }
 }
@@ -182,21 +192,7 @@
                     max-width: 70%;
                 }
             }
-            .search-row-poster, .search-row-square {
-                .meta-item, .meta-item-placeholder {
-                    &:nth-child(n+8) {
-                        display: none;
-                    }
-                }
-            }
-
-            .search-row-landscape {
-                .meta-item, .meta-item-placeholder {
-                    &:nth-child(n+7) {
-                        display: none;
-                    }
-                }
-            }
+            .search-grid(7, 6);
         }
     }
 }
@@ -209,21 +205,7 @@
                     max-width: 90%;
                 }
             }
-            .search-row-poster, .search-row-square {
-                .meta-item, .meta-item-placeholder {
-                    &:nth-child(n+7) {
-                        display: none;
-                    }
-                }
-            }
-
-            .search-row-landscape {
-                .meta-item, .meta-item-placeholder {
-                    &:nth-child(n+6) {
-                        display: none;
-                    }
-                }
-            }
+            .search-grid(6, 5);
         }
     }
 }
@@ -231,21 +213,7 @@
 @media only screen and (max-width: @xsmall) {
     .search-container {
         .search-content {
-            .search-row-poster, .search-row-square {
-                .meta-item, .meta-item-placeholder {
-                    &:nth-child(n+6) {
-                        display: none;
-                    }
-                }
-            }
-
-            .search-row-landscape {
-                .meta-item, .meta-item-placeholder {
-                    &:nth-child(n+5) {
-                        display: none;
-                    }
-                }
-            }
+            .search-grid(5, 4);
         }
     }
 }
@@ -261,21 +229,7 @@
                     }
                 }
             }
-            .search-row-poster, .search-row-square {
-                .meta-item, .meta-item-placeholder {
-                    &:nth-child(n+5) {
-                        display: none;
-                    }
-                }
-            }
-
-            .search-row-landscape {
-                .meta-item, .meta-item-placeholder {
-                    &:nth-child(n+4) {
-                        display: none;
-                    }
-                }
-            }
+            .search-grid(4, 3);
         }
     }
 }
@@ -287,13 +241,7 @@
                 margin-bottom: 1.5rem;
             }
 
-            .search-row-poster, .search-row-square {
-                .meta-item, .meta-item-placeholder {
-                    &:nth-child(n+4) {
-                        display: none;
-                    }
-                }
-            }
+            .search-grid(3, 3);
 
             .search-hints-wrapper {
                 margin-top: 4rem;
