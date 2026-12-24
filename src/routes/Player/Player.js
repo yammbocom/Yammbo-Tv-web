@@ -35,7 +35,7 @@ const { default: Indicator } = require('./Indicator/Indicator');
 const YAMMBO_EMBED_HOSTS = ['api.moviemaster.lat'];
 // CDNs de los que tira el embed de MovieMaster. Si el navegador no puede
 // alcanzarlos (TLS bloqueado por el ISP/wifi), el iframe carga pero no reproduce.
-const YAMMBO_EMBED_PROBE_URLS = ['https://latgw.fun/', 'https://stream.andromedans.live/'];
+const YAMMBO_EMBED_PROBE_CDNS = ['https://latgw.fun/', 'https://stream.andromedans.live/'];
 
 // Prueba de alcance sin CORS: cualquier respuesta HTTP resuelve; solo rechaza
 // si falla la red/TLS. Devuelve false tambien si tarda mas de 6 s.
@@ -146,6 +146,7 @@ const Player = ({ urlParams, queryParams }) => {
     // el ISP/wifi esta bloqueando los CDN del proveedor: aviso claro al usuario
     // y no se cuenta la sesion como reproduciendo (telemetria).
     const [yammboEmbedBlocked, setYammboEmbedBlocked] = React.useState(false);
+    const [yammboEmbedProbeTick, setYammboEmbedProbeTick] = React.useState(0);
     const yammboEmbedReportedRef = React.useRef(null);
     React.useEffect(() => {
         setYammboEmbedBlocked(false);
@@ -153,21 +154,24 @@ const Player = ({ urlParams, queryParams }) => {
             return undefined;
         }
         let cancelled = false;
-        Promise.all(YAMMBO_EMBED_PROBE_URLS.map(yammboProbeUrl)).then((results) => {
+        const probes = [yammboEmbedUrl].concat(YAMMBO_EMBED_PROBE_CDNS);
+        Promise.all(probes.map(yammboProbeUrl)).then((results) => {
             if (cancelled) {
                 return;
             }
-            const blocked = !results.some(Boolean);
+            const playerOk = !!results[0];
+            const anyContentCdnOk = results.slice(1).some(Boolean);
+            const blocked = !playerOk || !anyContentCdnOk;
             setYammboEmbedBlocked(blocked);
             if (blocked && yammboEmbedReportedRef.current !== yammboEmbedUrl) {
                 yammboEmbedReportedRef.current = yammboEmbedUrl;
-                yamboTelemetry.trackError('embed_blocked', 'cdn unreachable');
+                yamboTelemetry.trackError('embed_blocked', playerOk ? 'cdn unreachable' : 'player unreachable');
             }
         }).catch(() => {});
         return () => {
             cancelled = true;
         };
-    }, [yammboEmbedUrl, yammboPremium]);
+    }, [yammboEmbedUrl, yammboPremium, yammboEmbedProbeTick]);
     const yamboPlaying = yammboEmbedUrl ?
         yamboEmbedLoaded && !yammboEmbedBlocked
         :
@@ -979,7 +983,7 @@ const Player = ({ urlParams, queryParams }) => {
                     // servidores son HLS directo, sin iframes de terceros).
                     yammboPremium &&
                     <iframe
-                        key={yammboEmbedUrl}
+                        key={`${yammboEmbedUrl}|${yammboEmbedProbeTick}`}
                         className={classnames(styles['layer'], styles['embed-layer'])}
                         src={yammboEmbedUrl}
                         onLoad={yamboEmbedOnLoad}
@@ -998,7 +1002,20 @@ const Player = ({ urlParams, queryParams }) => {
             }
             {
                 yammboEmbedUrl && yammboPremium && yammboEmbedBlocked ?
-                    <div className={styles['embed-blocked-banner']} role="status">{yammboEmbedNotice.notice}</div>
+                    <div className={classnames(styles['layer'], styles['embed-blocked-layer'])} role="alert">
+                        <div className={styles['embed-blocked-title']}>{yammboEmbedNotice.title}</div>
+                        <div className={styles['embed-blocked-sub']}>{yammboEmbedNotice.sub}</div>
+                        <button
+                            type="button"
+                            className={styles['embed-blocked-retry']}
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                setYammboEmbedProbeTick((tick) => tick + 1);
+                            }}
+                        >
+                            {yammboEmbedNotice.retry}
+                        </button>
+                    </div>
                     :
                     null
             }

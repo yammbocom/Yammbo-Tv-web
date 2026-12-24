@@ -10,11 +10,29 @@ const YAMBO_PAYWALL = {
     fr: { title: 'Passez Premium pour regarder', sub: 'Activez votre abonnement et regardez tout le catalogue sur le web, le mobile et la TV.', button: 'Activer l\'abonnement', back: 'Retour', close: 'Fermer' },
 };
 
+// Yammbo TV: aviso cuando el navegador no alcanza el reproductor o sus CDNs
+// (ISP/wifi bloqueando la conexion). Sustituye al contenido del reproductor.
 const YAMBO_EMBED_BLOCKED = {
-    en: { notice: 'Your internet provider is blocking the video server. Turn on a VPN or use mobile data to watch.' },
-    es: { notice: 'Tu proveedor de internet está bloqueando el servidor de vídeo. Activa una VPN o usa datos móviles para ver.' },
-    pt: { notice: 'Sua operadora de internet está bloqueando o servidor de vídeo. Ative uma VPN ou use dados móveis para assistir.' },
-    fr: { notice: 'Votre fournisseur internet bloque le serveur vidéo. Activez un VPN ou utilisez les données mobiles pour regarder.' },
+    en: {
+        title: 'Playback is not working',
+        sub: 'Your internet provider or Wi-Fi is blocking the player or the content server. Turn on a VPN or switch to mobile data, then try again.',
+        retry: 'Try again',
+    },
+    es: {
+        title: 'No se está reproduciendo',
+        sub: 'Tu proveedor de internet o wifi está bloqueando el reproductor o el servidor de contenido. Activa una VPN o cambia a datos móviles y vuelve a intentarlo.',
+        retry: 'Reintentar',
+    },
+    pt: {
+        title: 'Não está reproduzindo',
+        sub: 'Sua operadora de internet ou o Wi-Fi está bloqueando o reprodutor ou o servidor de conteúdo. Ative uma VPN ou use dados móveis e tente novamente.',
+        retry: 'Tentar novamente',
+    },
+    fr: {
+        title: 'La lecture ne fonctionne pas',
+        sub: 'Votre fournisseur internet ou votre Wi-Fi bloque le lecteur ou le serveur de contenu. Activez un VPN ou utilisez les données mobiles, puis réessayez.',
+        retry: 'Réessayer',
+    },
 };
 
 const yamboPaywallText = (language) => {
