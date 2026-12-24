@@ -1,0 +1,23 @@
+// Sin recorte: los desplegables de las opciones se abren por fuera de la tarjeta.
+.card {
+    align-self: stretch;
+    border-radius: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: #141417;
+    overflow: visible;
+
+    > * {
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+
+        &:first-child {
+            border-top: none;
+            border-top-left-radius: 1rem;
+            border-top-right-radius: 1rem;
+        }
+
+        &:last-child {
+            border-bottom-left-radius: 1rem;
+            border-bottom-right-radius: 1rem;
+        }
+    }
+}

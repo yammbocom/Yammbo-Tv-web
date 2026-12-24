@@ -37,6 +37,22 @@ ensureWhoami().then(() => yamboTelemetry.start()).catch(() => null);
 // la primera letra de la clave.
 const yamboTranslationOverrides = {
     'en-US': {
+        // Buscar vacío y Ajustes: textos cortos que caben en el móvil.
+        SEARCH_ANYTHING: 'What do you want to watch?',
+        SEARCH_CATEGORIES: 'Movies, series and channels',
+        SEARCH_PERSONS: 'Actors and directors',
+        SETTINGS_UI_LANGUAGE: 'App language',
+        SETTINGS_SUBTITLES_LANGUAGE: 'Language',
+        SETTINGS_SUBTITLES_SIZE: 'Size',
+        SETTINGS_SUBTITLES_COLOR: 'Text color',
+        SETTINGS_SUBTITLES_COLOR_BACKGROUND: 'Background',
+        SETTINGS_SUBTITLES_COLOR_OUTLINE: 'Outline',
+        SETTINGS_DEFAULT_AUDIO_TRACK: 'Preferred language',
+        SETTINGS_BLUR_UNWATCHED_IMAGE: 'Blur unwatched episodes',
+        SETTINGS_SEEK_KEY: 'Skip with arrow keys',
+        SETTINGS_SEEK_KEY_SHIFT: 'Skip with Shift + arrow keys',
+        AUTO_PLAY: 'Play next episode',
+        SETTINGS_NEXT_VIDEO_POPUP_DURATION: 'Next episode notice',
         // Barra de pestañas (MainNavBars).
         YAMBO_TAB_HOME: 'Home',
         YAMBO_TAB_TV: 'TV',
@@ -55,6 +71,23 @@ const yamboTranslationOverrides = {
         TYPE_music: 'Music',
     },
     'es-ES': {
+        // Buscar vacío y Ajustes: textos cortos que caben en el móvil.
+        SETTINGS: 'Ajustes',
+        SEARCH_ANYTHING: '¿Qué quieres ver?',
+        SEARCH_CATEGORIES: 'Películas, series y canales',
+        SEARCH_PERSONS: 'Actores y directores',
+        SETTINGS_UI_LANGUAGE: 'Idioma de la app',
+        SETTINGS_SUBTITLES_LANGUAGE: 'Idioma',
+        SETTINGS_SUBTITLES_SIZE: 'Tamaño',
+        SETTINGS_SUBTITLES_COLOR: 'Color del texto',
+        SETTINGS_SUBTITLES_COLOR_BACKGROUND: 'Fondo',
+        SETTINGS_SUBTITLES_COLOR_OUTLINE: 'Contorno',
+        SETTINGS_DEFAULT_AUDIO_TRACK: 'Idioma preferido',
+        SETTINGS_BLUR_UNWATCHED_IMAGE: 'Difuminar episodios sin ver',
+        SETTINGS_SEEK_KEY: 'Avance con las flechas',
+        SETTINGS_SEEK_KEY_SHIFT: 'Avance con Mayús + flechas',
+        AUTO_PLAY: 'Reproducir el siguiente episodio',
+        SETTINGS_NEXT_VIDEO_POPUP_DURATION: 'Aviso del siguiente episodio',
         // Barra de pestañas (MainNavBars).
         YAMBO_TAB_HOME: 'Inicio',
         YAMBO_TAB_TV: 'TV',
@@ -75,6 +108,23 @@ const yamboTranslationOverrides = {
         TYPE_music: 'Música',
     },
     'pt-BR': {
+        // Buscar vacío y Ajustes: textos cortos que caben en el móvil.
+        SETTINGS: 'Ajustes',
+        SEARCH_ANYTHING: 'O que você quer ver?',
+        SEARCH_CATEGORIES: 'Filmes, séries e canais',
+        SEARCH_PERSONS: 'Atores e diretores',
+        SETTINGS_UI_LANGUAGE: 'Idioma do app',
+        SETTINGS_SUBTITLES_LANGUAGE: 'Idioma',
+        SETTINGS_SUBTITLES_SIZE: 'Tamanho',
+        SETTINGS_SUBTITLES_COLOR: 'Cor do texto',
+        SETTINGS_SUBTITLES_COLOR_BACKGROUND: 'Fundo',
+        SETTINGS_SUBTITLES_COLOR_OUTLINE: 'Contorno',
+        SETTINGS_DEFAULT_AUDIO_TRACK: 'Idioma preferido',
+        SETTINGS_BLUR_UNWATCHED_IMAGE: 'Desfocar episódios não vistos',
+        SETTINGS_SEEK_KEY: 'Avançar com as setas',
+        SETTINGS_SEEK_KEY_SHIFT: 'Avançar com Shift + setas',
+        AUTO_PLAY: 'Reproduzir o próximo episódio',
+        SETTINGS_NEXT_VIDEO_POPUP_DURATION: 'Aviso do próximo episódio',
         // Barra de pestañas (MainNavBars).
         YAMBO_TAB_HOME: 'Início',
         YAMBO_TAB_TV: 'TV',
@@ -95,6 +145,22 @@ const yamboTranslationOverrides = {
         TYPE_music: 'Música',
     },
     'fr-FR': {
+        // Buscar vacío y Ajustes: textos cortos que caben en el móvil.
+        SEARCH_ANYTHING: 'Que voulez-vous regarder ?',
+        SEARCH_CATEGORIES: 'Films, séries et chaînes',
+        SEARCH_PERSONS: 'Acteurs et réalisateurs',
+        SETTINGS_UI_LANGUAGE: 'Langue de l’app',
+        SETTINGS_SUBTITLES_LANGUAGE: 'Langue',
+        SETTINGS_SUBTITLES_SIZE: 'Taille',
+        SETTINGS_SUBTITLES_COLOR: 'Couleur du texte',
+        SETTINGS_SUBTITLES_COLOR_BACKGROUND: 'Arrière-plan',
+        SETTINGS_SUBTITLES_COLOR_OUTLINE: 'Contour',
+        SETTINGS_DEFAULT_AUDIO_TRACK: 'Langue préférée',
+        SETTINGS_BLUR_UNWATCHED_IMAGE: 'Flouter les épisodes non vus',
+        SETTINGS_SEEK_KEY: 'Avance avec les flèches',
+        SETTINGS_SEEK_KEY_SHIFT: 'Avance avec Maj + flèches',
+        AUTO_PLAY: 'Lire l’épisode suivant',
+        SETTINGS_NEXT_VIDEO_POPUP_DURATION: 'Annonce de l’épisode suivant',
         // Barra de pestañas (MainNavBars).
         YAMBO_TAB_HOME: 'Accueil',
         YAMBO_TAB_TV: 'TV',
@@ -122,7 +188,11 @@ const translations = Object.fromEntries(Object.entries(stremioTranslations()).ma
         // Las nuestras siempre mandan. Las TYPE_ solo rellenan huecos: si el
         // paquete ya trae ese tipo traducido a este idioma, su version es mejor
         // que la nuestra en ingles.
-        if (k.indexOf('TYPE_') !== 0 || typeof translation[k] !== 'string') {
+        // Lo mismo con los textos de Buscar y Ajustes en los idiomas sin bloque
+        // propio (de, it...): se quedan con su traducción, no con el inglés.
+        const keepOwn = k.indexOf('TYPE_') === 0 ||
+            (!yamboTranslationOverrides[key] && /^(SETTINGS_|AUTO_PLAY$|SEARCH_(ANYTHING|CATEGORIES|PERSONS)$)/.test(k));
+        if (!keepOwn || typeof translation[k] !== 'string') {
             translation[k] = overrides[k];
         }
     });

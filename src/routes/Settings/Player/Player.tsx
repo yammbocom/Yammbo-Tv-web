@@ -25,7 +25,6 @@ const Player = forwardRef<HTMLDivElement, Props>(({ profile }: Props, ref) => {
         seekShortTimeDurationSelect,
         nextVideoPopupDurationSelect,
         bingeWatchingToggle,
-        playInBackgroundToggle,
         hardwareDecodingToggle,
         videoModeSelect,
         pauseOnMinimizeToggle,
@@ -73,31 +72,29 @@ const Player = forwardRef<HTMLDivElement, Props>(({ profile }: Props, ref) => {
                     />
                 </Option>
             </Category>
-            <Category icon={'remote'} label={'SETTINGS_SECTION_CONTROLS'}>
-                <Option label={'SETTINGS_SEEK_KEY'}>
-                    <MultiselectMenu
-                        className={'multiselect'}
-                        {...seekTimeDurationSelect}
-                    />
-                </Option>
-                <Option label={'SETTINGS_SEEK_KEY_SHIFT'}>
-                    <MultiselectMenu
-                        className={'multiselect'}
-                        {...seekShortTimeDurationSelect}
-                    />
-                </Option>
-                <Option label={'SETTINGS_PLAY_IN_BACKGROUND'}>
-                    <Toggle
-                        disabled={true}
-                        tabIndex={-1}
-                        {...playInBackgroundToggle}
-                    />
-                </Option>
-            </Category>
+            {
+                // Yammbo: son ajustes de las flechas del teclado o del mando, así que se
+                // esconden en el móvil pero no en una tele Android (sin pantalla táctil).
+                // "Reproducir en segundo plano" no se muestra: está siempre desactivado.
+                !(platform.isMobile && navigator.maxTouchPoints > 0) &&
+                    <Category icon={'remote'} label={'SETTINGS_SECTION_CONTROLS'}>
+                        <Option label={'SETTINGS_SEEK_KEY'}>
+                            <MultiselectMenu
+                                className={'multiselect'}
+                                {...seekTimeDurationSelect}
+                            />
+                        </Option>
+                        <Option label={'SETTINGS_SEEK_KEY_SHIFT'}>
+                            <MultiselectMenu
+                                className={'multiselect'}
+                                {...seekShortTimeDurationSelect}
+                            />
+                        </Option>
+                    </Category>
+            }
             <Category icon={'play'} label={'SETTINGS_SECTION_AUTO_PLAY'}>
                 <Option label={'AUTO_PLAY'}>
                     <Toggle
-                        tabIndex={-1}
                         {...bingeWatchingToggle}
                     />
                 </Option>
@@ -117,7 +114,6 @@ const Player = forwardRef<HTMLDivElement, Props>(({ profile }: Props, ref) => {
                             shell.active &&
                                 <Option label={'SETTINGS_HWDEC'}>
                                     <Toggle
-                                        tabIndex={-1}
                                         {...hardwareDecodingToggle}
                                     />
                                 </Option>
@@ -135,7 +131,6 @@ const Player = forwardRef<HTMLDivElement, Props>(({ profile }: Props, ref) => {
                             shell.active &&
                                 <Option label={'SETTINGS_PAUSE_MINIMIZED'}>
                                     <Toggle
-                                        tabIndex={-1}
                                         {...pauseOnMinimizeToggle}
                                     />
                                 </Option>
@@ -144,7 +139,6 @@ const Player = forwardRef<HTMLDivElement, Props>(({ profile }: Props, ref) => {
                             shell.active &&
                                 <Option label={'SETTINGS_ASS_SUBTITLES_STYLING'}>
                                     <Toggle
-                                        tabIndex={-1}
                                         {...assSubtitlesStylingToggle}
                                     />
                                 </Option>

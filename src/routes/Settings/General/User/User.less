@@ -1,87 +1,72 @@
-@import (reference) '~stremio/common/screen-sizes.less';
-
 .user {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
     gap: 1rem;
+    padding: 1rem;
 
-    .user-info-content {
-        flex: 1;
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-
-        .avatar-container {
-            flex: none;
-            align-self: stretch;
-            height: 5rem;
-            width: 5rem;
-            margin-right: 1rem;
-            border: 2px solid var(--primary-accent-color);
-            border-radius: 50%;
-            background-size: cover;
-            background-repeat: no-repeat;
-            background-position: center;
-            background-origin: content-box;
-            background-clip: content-box;
-            opacity: 0.9;
-            background-color: var(--primary-foreground-color);
-        }
-
-        .email-logout-container {
-            flex: none;
-            display: flex;
-            flex-direction: column;
-            align-items: start;
-
-            .email-label-container {
-                display: flex;
-                flex-direction: row;
-                align-items: center;
-            }
-
-            .email-label-container {
-                .email-label {
-                    flex: 1;
-                    font-size: 1.1rem;
-                    color: var(--primary-foreground-color);
-                    opacity: 0.7;
-                }
-            }
-        }
-    }
-
-    .user-panel-container {
+    .avatar {
         flex: none;
         display: flex;
-        flex-direction: row;
         align-items: center;
-        width: 10rem;
+        justify-content: center;
+        width: 3.5rem;
         height: 3.5rem;
-        border-radius: 3.5rem;
-        background-color: var(--overlay-color);
+        border-radius: 50%;
+        background-color: #2a2a2e;
 
-        &:hover {
-            outline: var(--focus-outline-size) solid var(--primary-foreground-color);
-            background-color: transparent;
+        .avatar-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
         }
 
-        .user-panel-label {
-            flex: 1;
-            max-height: 2.4em;
-            padding: 0 0.5rem;
-            font-weight: 500;
-            text-align: center;
+        .avatar-initial {
+            font-size: 1.6rem;
+            font-weight: 700;
             color: var(--primary-foreground-color);
         }
+
+        .avatar-person {
+            width: 1.8rem;
+            height: 1.8rem;
+            color: #8b8b92;
+        }
     }
-}
 
-@media only screen and (max-width: @minimum) {
-    .user {
-        flex-direction: column;
-        align-items: flex-start;
+    .details {
+        flex: 1;
+        min-width: 0;
 
-        .user-panel-container {
-            width: 100% !important;
+        .name, .email {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--primary-foreground-color);
+        }
+
+        .email {
+            margin-top: 0.15rem;
+            font-size: 0.95rem;
+            color: #8b8b92;
+        }
+    }
+
+    .chevron {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        color: #8b8b92;
+    }
+
+    @media (pointer: fine) {
+        &:is(a):hover {
+            background-color: rgba(255, 255, 255, 0.05);
         }
     }
 }

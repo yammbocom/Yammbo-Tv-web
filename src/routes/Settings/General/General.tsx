@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from 'stremio/components';
 import { useServices } from 'stremio/services';
 import { usePlatform, useToast } from 'stremio/common';
-import { Section, Option, Link } from '../components';
+import { Card, Section, Option, Link } from '../components';
 import User from './User';
 import useDataExport from './useDataExport';
 import styles from './General.less';
@@ -83,69 +83,70 @@ const General = forwardRef<HTMLDivElement, Props>(({ profile }: Props, ref) => {
         }
     }, [isTraktAuthenticated, traktAuthStarted]);
 
-    return <>
+    return (
         <Section ref={ref}>
             <User profile={profile} />
-        </Section>
 
-        <Section>
-            {
-                profile?.auth?.user &&
-                    <Link
-                        label={t('SETTINGS_DATA_EXPORT')}
-                        onClick={onExportData}
-                    />
-            }
-            {
-                profile?.auth?.user &&
-                    <Link
-                        label={t('SETTINGS_SUBSCRIBE_CALENDAR')}
-                        onClick={onCalendarSubscribe}
-                    />
-            }
-            <Link
-                label={t('SETTINGS_SUPPORT')}
-                href={'/help'}
-            />
-            {
-                YAMBO_SHOW_SOURCE_CODE &&
-                    <Link
-                        label={t('SETTINGS_SOURCE_CODE')}
-                        href={`https://github.com/yammbocom/Yammbo-Tv-web/tree/${process.env.COMMIT_HASH}`}
-                    />
-            }
-            <Link
-                label={t('TERMS_OF_SERVICE')}
-                href={'/terms'}
-            />
-            <Link
-                label={t('PRIVACY_POLICY')}
-                href={'/privacy'}
-            />
-            {
-                profile?.auth?.user &&
-                    <Link
-                        label={t('SETTINGS_ACC_DELETE')}
-                        href={'/settings/account'}
-                    />
-            }
-            {
-                profile?.auth?.user?.email &&
-                    <Link
-                        label={t('SETTINGS_CHANGE_PASSWORD')}
-                        href={'/forgot-password'}
-                    />
-            }
-            {
-                YAMBO_SHOW_TRAKT &&
-                    <Option className={styles['trakt-container']} icon={'trakt'} label={t('SETTINGS_TRAKT')}>
-                        <Button className={'button'} title={isTraktAuthenticated ? t('LOG_OUT') : t('SETTINGS_TRAKT_AUTHENTICATE')} disabled={profile.auth === null} tabIndex={-1} onClick={onToggleTrakt}>
-                            {isTraktAuthenticated ? t('LOG_OUT') : t('SETTINGS_TRAKT_AUTHENTICATE')}
-                        </Button>
-                    </Option>
-            }
+            <Card>
+                {
+                    profile?.auth?.user &&
+                        <Link
+                            label={t('SETTINGS_DATA_EXPORT')}
+                            onClick={onExportData}
+                        />
+                }
+                {
+                    profile?.auth?.user &&
+                        <Link
+                            label={t('SETTINGS_SUBSCRIBE_CALENDAR')}
+                            onClick={onCalendarSubscribe}
+                        />
+                }
+                <Link
+                    label={t('SETTINGS_SUPPORT')}
+                    href={'/help'}
+                />
+                {
+                    YAMBO_SHOW_SOURCE_CODE &&
+                        <Link
+                            label={t('SETTINGS_SOURCE_CODE')}
+                            href={`https://github.com/yammbocom/Yammbo-Tv-web/tree/${process.env.COMMIT_HASH}`}
+                        />
+                }
+                <Link
+                    label={t('TERMS_OF_SERVICE')}
+                    href={'/terms'}
+                />
+                <Link
+                    label={t('PRIVACY_POLICY')}
+                    href={'/privacy'}
+                />
+                {
+                    profile?.auth?.user?.email &&
+                        <Link
+                            label={t('SETTINGS_CHANGE_PASSWORD')}
+                            href={'/forgot-password'}
+                        />
+                }
+                {
+                    profile?.auth?.user &&
+                        <Link
+                            label={t('SETTINGS_ACC_DELETE')}
+                            href={'/settings/account'}
+                            danger={true}
+                        />
+                }
+                {
+                    YAMBO_SHOW_TRAKT &&
+                        <Option className={styles['trakt-container']} icon={'trakt'} label={t('SETTINGS_TRAKT')}>
+                            <Button className={'button'} title={isTraktAuthenticated ? t('LOG_OUT') : t('SETTINGS_TRAKT_AUTHENTICATE')} disabled={profile.auth === null} tabIndex={-1} onClick={onToggleTrakt}>
+                                {isTraktAuthenticated ? t('LOG_OUT') : t('SETTINGS_TRAKT_AUTHENTICATE')}
+                            </Button>
+                        </Option>
+                }
+            </Card>
         </Section>
-    </>;
+    );
 });
 
 export default General;

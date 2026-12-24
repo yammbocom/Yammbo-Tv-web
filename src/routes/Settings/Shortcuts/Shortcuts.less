@@ -1,4 +1,37 @@
+:import('~stremio/components/ShortcutsGroup/ShortcutsGroup.less') {
+    group-title: title;
+    group-shortcuts: shortcuts;
+    group-shortcut: shortcut;
+}
+
+// Misma tarjeta de filas que el resto de los ajustes.
 .shortcuts-group {
     width: 100%;
-    margin-bottom: 3rem;
+    flex: none;
+    gap: 0;
+
+    .group-title {
+        padding: 0.5rem 0.25rem 0.75rem;
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: #8b8b92;
+        opacity: 1;
+    }
+
+    .group-shortcuts {
+        gap: 0;
+        border-radius: 1rem;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background-color: #141417;
+
+        .group-shortcut {
+            gap: 1rem;
+            min-height: 3.75rem;
+            padding: 0.6rem 1rem;
+
+            &:not(:first-child) {
+                border-top: 1px solid rgba(255, 255, 255, 0.07);
+            }
+        }
+    }
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { t } from 'i18next';
 import Icon from '@stremio/stremio-icons/react';
+import Card from '../Card';
 import styles from './Category.less';
 
 type Props = {
@@ -18,7 +19,9 @@ const Category = ({ icon, label, children }: Props) => {
                     {t(label)}
                 </div>
             </div>
-            {children}
+            <Card>
+                {children}
+            </Card>
         </div>
     );
 };

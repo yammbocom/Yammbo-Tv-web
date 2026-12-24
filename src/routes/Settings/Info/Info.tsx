@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useServices } from 'stremio/services';
-import { Option, Section } from '../components';
+import { Card, Option, Section } from '../components';
 import styles from './Info.less';
 
 type Props = {
@@ -19,27 +19,29 @@ const Info = ({ streamingServer }: Props) => {
 
     return (
         <Section className={styles['info']}>
-            <Option label={t('SETTINGS_APP_VERSION')}>
-                <div className={styles['label']}>
-                    {process.env.VERSION}
-                </div>
-            </Option>
-            {
-                settings?.serverVersion &&
-                    <Option label={t('SETTINGS_SERVER_VERSION')}>
-                        <div className={styles['label']}>
-                            {settings.serverVersion}
-                        </div>
-                    </Option>
-            }
-            {
-                typeof shell?.transport?.props?.shellVersion === 'string' &&
-                    <Option label={t('SETTINGS_SHELL_VERSION')}>
-                        <div className={styles['label']}>
-                            {shell.transport.props.shellVersion}
-                        </div>
-                    </Option>
-            }
+            <Card>
+                <Option label={t('SETTINGS_APP_VERSION')}>
+                    <div className={styles['label']}>
+                        {process.env.VERSION}
+                    </div>
+                </Option>
+                {
+                    settings?.serverVersion &&
+                        <Option label={t('SETTINGS_SERVER_VERSION')}>
+                            <div className={styles['label']}>
+                                {settings.serverVersion}
+                            </div>
+                        </Option>
+                }
+                {
+                    typeof shell?.transport?.props?.shellVersion === 'string' &&
+                        <Option label={t('SETTINGS_SHELL_VERSION')}>
+                            <div className={styles['label']}>
+                                {shell.transport.props.shellVersion}
+                            </div>
+                        </Option>
+                }
+            </Card>
         </Section>
     );
 };

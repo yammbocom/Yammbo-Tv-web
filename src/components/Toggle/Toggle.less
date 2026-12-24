@@ -10,13 +10,25 @@
 
 .toggle-container {
     position: relative;
-    
+    overflow: visible;
+
+    // Zona táctil de 44 px sin cambiar el tamaño dibujado.
+    &::after {
+        content: "";
+        position: absolute;
+        top: -0.6rem;
+        right: -0.5rem;
+        bottom: -0.6rem;
+        left: -0.5rem;
+    }
+
     .toggle {
         position: relative;
         width: @width;
         height: @height;
         border-radius: @height;
-        background-color: var(--overlay-color);
+        // Yammbo: con el 5% de --overlay-color el interruptor apagado no se veía.
+        background-color: rgba(255, 255, 255, 0.2);
         transition: background-color 0.1s ease-in-out;
 
         &::before {

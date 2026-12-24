@@ -1,7 +1,9 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import Icon from '@stremio/stremio-icons/react';
+import { Button } from 'stremio/components';
 import { useServices } from 'stremio/services';
-import { Link } from '../../components';
+import { Card, Link } from '../../components';
 import styles from './User.less';
 
 type Props = {
@@ -9,7 +11,7 @@ type Props = {
 };
 
 // Yammbo TV: user autenticado en Laravel/Wave inyectado via window.YAMBO_USER.
-const getYamboUser = (): { email?: string; name?: string } | null => {
+const getYamboUser = (): { email?: string; name?: string; avatar?: string } | null => {
     if (typeof window === 'undefined') return null;
     return (window as any).YAMBO_USER || null;
 };
@@ -22,15 +24,13 @@ const User = ({ profile }: Props) => {
         ? (yamboUser.name || yamboUser.email || '')
         : (profile.auth === null ? t('ANONYMOUS_USER') : profile.auth.user.email);
 
-    const avatar = useMemo(() => (
-        !profile.auth ?
-            `url('${require('/assets/images/anonymous.png')}')`
-            :
-            profile.auth.user.avatar ?
-                `url('${profile.auth.user.avatar}')`
-                :
-                `url('${require('/assets/images/default_avatar.png')}')`
-    ), [profile.auth]);
+    const email = yamboUser ? yamboUser.email : null;
+    const initial = (yamboUser || profile.auth !== null) ? displayName.trim().charAt(0).toUpperCase() : '';
+
+    const avatarUrl = yamboUser ? yamboUser.avatar : profile.auth?.user.avatar;
+    const avatar = typeof avatarUrl === 'string' && /^(https?:)?\/\//.test(avatarUrl) ? avatarUrl : null;
+    const [avatarFailed, setAvatarFailed] = useState(false);
+    const onAvatarError = useCallback(() => setAvatarFailed(true), []);
 
     const onLogout = useCallback(() => {
         core.transport.dispatch({
@@ -41,42 +41,63 @@ const User = ({ profile }: Props) => {
         });
     }, []);
 
-    return (
-        <div className={styles['user']}>
-            <div className={styles['user-info-content']}>
-                <div
-                    className={styles['avatar-container']}
-                    style={{ backgroundImage: avatar }}
-                />
-                <div className={styles['email-logout-container']}>
-                    <div className={styles['email-label-container']} title={displayName}>
-                        <div className={styles['email-label']}>
-                            {displayName}
-                        </div>
-                    </div>
-                    {
-                        yamboUser ?
-                            <Link
-                                label={t('LOG_OUT')}
-                                href={'/logout'}
-                                target={'_self'}
-                            />
+    const info = (
+        <>
+            <div className={styles['avatar']}>
+                {
+                    avatar && !avatarFailed ?
+                        <img className={styles['avatar-image']} src={avatar} alt={''} onError={onAvatarError} />
+                        :
+                        initial ?
+                            <span className={styles['avatar-initial']}>{initial}</span>
                             :
-                            profile.auth !== null ?
-                                <Link
-                                    label={t('LOG_OUT')}
-                                    onClick={onLogout}
-                                />
-                                :
-                                <Link
-                                    label={`${t('LOG_IN')} / ${t('SIGN_UP')}`}
-                                    href={'/login'}
-                                    target={'_self'}
-                                />
-                    }
-                </div>
+                            <Icon className={styles['avatar-person']} name={'person-outline'} />
+                }
             </div>
-        </div>
+            <div className={styles['details']}>
+                <div className={styles['name']}>{displayName}</div>
+                {
+                    email && email !== displayName &&
+                        <div className={styles['email']}>{email}</div>
+                }
+            </div>
+        </>
+    );
+
+    return (
+        <Card>
+            {
+                yamboUser ?
+                    <Button className={styles['user']} title={t('YAMBO_TAB_ACCOUNT')} href={'#/account'}>
+                        {info}
+                        <Icon className={styles['chevron']} name={'chevron-forward'} />
+                    </Button>
+                    :
+                    <div className={styles['user']}>{info}</div>
+            }
+            {
+                yamboUser ?
+                    <Link
+                        label={t('LOG_OUT')}
+                        href={'/logout'}
+                        target={'_self'}
+                        danger={true}
+                    />
+                    :
+                    profile.auth !== null ?
+                        <Link
+                            label={t('LOG_OUT')}
+                            onClick={onLogout}
+                            danger={true}
+                        />
+                        :
+                        <Link
+                            label={`${t('LOG_IN')} / ${t('SIGN_UP')}`}
+                            href={'/login'}
+                            target={'_self'}
+                        />
+            }
+        </Card>
     );
 };
 
