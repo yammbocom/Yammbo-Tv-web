@@ -83,6 +83,21 @@
 
 @media only screen and (max-width: @minimum) {
     .seasons-bar-container {
-        height: 6rem;
+        gap: 0.5rem;
+
+        // Yammbo: solo la flecha; con el texto no cabía "Temporada 1".
+        .prev-season-button, .next-season-button {
+            justify-content: center;
+            width: 3rem;
+            min-width: 3rem;
+
+            .label {
+                display: none;
+            }
+
+            .icon {
+                margin: 0;
+            }
+        }
     }
 }

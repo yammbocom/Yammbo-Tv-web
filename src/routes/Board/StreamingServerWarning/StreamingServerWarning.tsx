@@ -3,6 +3,7 @@
 import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import classnames from 'classnames';
+import Icon from '@stremio/stremio-icons/react';
 import { useServices } from 'stremio/services';
 import { Button } from 'stremio/components';
 import useProfile from 'stremio/common/useProfile';
@@ -100,13 +101,13 @@ const StreamingServerWarning = ({ className }: Props) => {
                     <svg viewBox={'0 0 24 24'} className={styles['icon']} aria-hidden={'true'}><path d={'M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2'} /></svg>
                     {installLabel}
                 </a>
-                <Button className={styles['secondary']} title={laterLabel} onClick={onLater}>
-                    {laterLabel}
-                </Button>
                 <Button className={styles['link']} title={dismissLabel} onClick={onDismiss}>
                     {dismissLabel}
                 </Button>
             </div>
+            <Button className={styles['close']} title={laterLabel} aria-label={laterLabel} onClick={onLater}>
+                <Icon className={styles['close-icon']} name={'close'} />
+            </Button>
         </div>
     );
 };

@@ -195,12 +195,14 @@ let openedFromList = false;
 const Cover = ({ src, className }) => {
     const [failed, setFailed] = React.useState(false);
     React.useEffect(() => setFailed(false), [src]);
+    // Los fotogramas hqdefault son 4:3 con bandas negras arriba y abajo: se amplían para recortarlas.
+    const letterboxed = typeof src === 'string' && src.includes('/hqdefault');
     // Yammbo: algunas portadas (i.ytimg.com) dan 404: la imagen se descarta y queda un micrófono sobre fondo oscuro.
     return (
         <div className={classnames(styles['cover'], className)}>
             {
                 src && !failed ?
-                    <img className={styles['cover-image']} src={src} alt={' '} loading={'lazy'} decoding={'async'} draggable={false} onError={() => setFailed(true)} />
+                    <img className={classnames(styles['cover-image'], { [styles['letterboxed']]: letterboxed })} src={src} alt={' '} loading={'lazy'} decoding={'async'} draggable={false} onError={() => setFailed(true)} />
                     :
                     <div className={styles['cover-placeholder']}>
                         <MicIcon className={styles['cover-placeholder-icon']} />

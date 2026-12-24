@@ -219,7 +219,18 @@
 
 @media @phone-landscape {
     .meta-preview-container {
+        // Yammbo: no hay alto para fijar los botones abajo (tapaban el resumen):
+        // se desplaza todo junto.
+        overflow-y: auto;
+
+        .action-buttons-container {
+            flex: none;
+        }
+
         .meta-info-container {
+            flex: none;
+            overflow: visible;
+
             .logo {
                 height: 5rem;
                 margin-bottom: 1rem;
@@ -248,7 +259,8 @@
     .meta-preview-container {
         .meta-info-container {
             .logo {
-                margin: 2rem auto;
+                height: 7rem;
+                margin: 1rem auto 1.25rem;
             }
 
             .runtime-release-info-container {
@@ -262,7 +274,9 @@
 
         .action-buttons-container {
             flex-shrink: 0;
-            margin-top: 3rem;
+            // La etiqueta flotante de los botones solo sale con ratón: sin su hueco.
+            margin-top: 0.5rem;
+            padding-top: 1.5rem;
             overflow: visible;
             scrollbar-width: none;
 

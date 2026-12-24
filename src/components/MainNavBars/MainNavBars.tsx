@@ -16,10 +16,11 @@ const TABS = [
     { id: 'account', label: 'YAMBO_TAB_ACCOUNT', svg: <AccountIcon />, href: '#/account' },
 ];
 
-// Yammbo Tv: las secciones que ya no tienen pestaña propia iluminan "Mi cuenta".
+// Yammbo Tv: las secciones que ya no tienen pestaña propia iluminan "Mi cuenta";
+// Descubrir ilumina "Inicio", de donde se llega con "Ver todo".
 const ROUTE_TAB: Record<string, string> = {
     library: 'account',
-    discover: 'account',
+    discover: 'board',
     addons: 'account',
     settings: 'account',
 };

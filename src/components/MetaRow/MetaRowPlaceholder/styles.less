@@ -1,6 +1,7 @@
 // Copyright (C) 2017-2023 Smart code 203358507
 
 @import (reference) '~stremio/common/screen-sizes.less';
+@import (reference) '../row-columns.less';
 
 .meta-row-placeholder-container {
     .header-container {
@@ -76,9 +77,9 @@
             .title-bar-container {
                 display: flex;
                 flex-direction: row;
-                align-items: center;
-                justify-content: center;
-                height: 2.8rem;
+                align-items: flex-start;
+                height: 3.4rem;
+                padding-top: 0.6rem;
 
                 .title-label {
                     flex: none;
@@ -101,10 +102,41 @@
                 &:not(:first-child) {
                     margin-left: 0.5rem;
                 }
+            }
+        }
+    }
+}
 
-                .title-bar-container {
-                    margin-top: 0.5rem;
-                }
+// Yammbo: misma geometría que la fila deslizable, para que nada salte al cargar.
+.meta-row-placeholder-container.scrollable {
+    .row-columns();
+
+    .header-container {
+        min-height: 2.5rem;
+        margin-bottom: 0.25rem;
+    }
+
+    .meta-items-container {
+        margin-right: -1rem;
+        overflow: hidden;
+
+        .meta-item, .meta-item:not(:first-child) {
+            flex: 0 0 calc((100% - 1rem) / var(--row-columns));
+            margin: 0;
+            padding: 1rem;
+        }
+    }
+}
+
+@media only screen and (max-width: @minimum) {
+    .meta-row-placeholder-container.scrollable {
+        .header-container {
+            padding: 0 0.5rem;
+        }
+
+        .meta-items-container {
+            .meta-item, .meta-item:not(:first-child) {
+                padding: 0.5rem;
             }
         }
     }

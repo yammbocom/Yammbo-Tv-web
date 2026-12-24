@@ -2,6 +2,7 @@
 
 @import (reference) '~@stremio/stremio-colors/less/stremio-colors.less';
 @import (reference) '~stremio/common/screen-sizes.less';
+@import (reference) './row-columns.less';
 
 .meta-row-container {
     overflow: visible;
@@ -18,7 +19,7 @@
             flex: 1;
             max-height: 2.4em;
             font-size: 1.6rem;
-            font-weight: 500;
+            font-weight: 600;
             color: var(--primary-foreground-color);
         }
 
@@ -93,6 +94,7 @@
 
             .title-container {
                 margin-right: 0.5rem;
+                font-size: 1.35rem;
                 white-space: nowrap;
                 text-overflow: ellipsis;
             }
@@ -105,5 +107,113 @@
                 }
             }
         }
+    }
+}
+
+// Yammbo: fila deslizable del inicio (MetaRowScroller). Llega hasta el borde de
+// la pantalla: el margen negativo compensa el padding lateral de la sección.
+.meta-row-container.scrollable {
+    .row-columns();
+
+    .header-container {
+        min-height: 2.5rem;
+    }
+
+    .scroller-container {
+        position: relative;
+        margin: 0 -1rem;
+        overflow: visible;
+    }
+
+    .meta-items-container {
+        align-items: flex-start;
+        padding: 0 1rem;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        scroll-padding: 0 1rem;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+
+        .meta-item {
+            min-width: 0;
+
+            &.poster-shape-poster, &.poster-shape-square {
+                flex: 0 0 calc(100% / var(--row-columns));
+            }
+
+            &.poster-shape-landscape {
+                flex: 0 0 calc(160% / var(--row-columns));
+            }
+        }
+    }
+
+    .arrow-back, .arrow-forward {
+        display: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .arrow-back, .arrow-forward {
+            position: absolute;
+            // Centrada en la portada (sin el título) y lejos de sus esquinas: ahí
+            // están la × y el menú de Continuar viendo.
+            top: calc(50% - 1.7rem);
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 3rem;
+            height: 3rem;
+            border: none;
+            border-radius: 50%;
+            background-color: rgba(0, 0, 0, 0.8);
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+            transform: translateY(-50%);
+            opacity: 0;
+            cursor: pointer;
+            transition: opacity 0.15s ease-out;
+
+            .arrow-icon {
+                width: 1.5rem;
+                height: 1.5rem;
+                color: var(--primary-foreground-color);
+            }
+        }
+
+        .arrow-back {
+            left: 0.5rem;
+        }
+
+        .arrow-forward {
+            right: 0.5rem;
+        }
+
+        .scroller-container:hover {
+            .arrow-back, .arrow-forward {
+                opacity: 0.85;
+
+                &:hover {
+                    opacity: 1;
+                }
+            }
+        }
+    }
+}
+
+// El menú de una portada (Continuar viendo) cuelga dentro de la fila, que recorta
+// lo que sobresale. Mientras está abierto, la fila gana alto por debajo sin mover
+// las siguientes (el margen negativo lo compensa) y pasa por encima de ellas.
+.meta-row-container.scrollable:has(:global(.active)) {
+    position: relative;
+    z-index: 2;
+
+    .meta-items-container {
+        padding-bottom: 19rem;
+        margin-bottom: -19rem;
+        // auto y no hidden: Popup busca así el contenedor en el que tiene que caber.
+        overflow-y: auto;
     }
 }

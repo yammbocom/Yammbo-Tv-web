@@ -9,9 +9,10 @@ const { Button } = require('stremio/components');
 const CONSTANTS = require('stremio/common/CONSTANTS');
 const useTranslate = require('stremio/common/useTranslate');
 const MetaRowPlaceholder = require('./MetaRowPlaceholder');
+const MetaRowScroller = require('./MetaRowScroller');
 const styles = require('./styles');
 
-const MetaRow = ({ className, title, catalog, message, itemComponent, notifications }) => {
+const MetaRow = ({ className, title, catalog, message, itemComponent, notifications, scrollable }) => {
     const t = useTranslate();
 
     const catalogTitle = React.useMemo(() => {
@@ -26,8 +27,20 @@ const MetaRow = ({ className, title, catalog, message, itemComponent, notificati
         return catalog?.deepLinks?.discover ?? catalog?.deepLinks?.library;
     }, [catalog]);
 
+    const itemElements = ReactIs.isValidElementType(itemComponent) && Array.isArray(items) ?
+        items.slice(0, CONSTANTS.CATALOG_PREVIEW_SIZE).map((item, index) => {
+            return React.createElement(itemComponent, {
+                ...item,
+                key: index,
+                className: classnames(styles['meta-item'], styles['poster-shape-poster'], styles[`poster-shape-${item.posterShape}`]),
+                notifications,
+            });
+        })
+        :
+        null;
+
     return (
-        <div className={classnames(className, styles['meta-row-container'])}>
+        <div className={classnames(className, styles['meta-row-container'], { [styles['scrollable']]: scrollable })}>
             <div className={styles['header-container']}>
                 {
                     typeof catalogTitle === 'string' && catalogTitle.length > 0 ?
@@ -49,24 +62,15 @@ const MetaRow = ({ className, title, catalog, message, itemComponent, notificati
                 typeof message === 'string' && message.length > 0 ?
                     <div className={styles['message-container']} title={message}>{message}</div>
                     :
-                    <div className={styles['meta-items-container']}>
-                        {
-                            ReactIs.isValidElementType(itemComponent) ?
-                                items.slice(0, CONSTANTS.CATALOG_PREVIEW_SIZE).map((item, index) => {
-                                    return React.createElement(itemComponent, {
-                                        ...item,
-                                        key: index,
-                                        className: classnames(styles['meta-item'], styles['poster-shape-poster'], styles[`poster-shape-${item.posterShape}`]),
-                                        notifications,
-                                    });
-                                })
-                                :
-                                null
-                        }
-                        {Array(Math.max(0, CONSTANTS.CATALOG_PREVIEW_SIZE - items.length)).fill(null).map((_, index) => (
-                            <div key={index} className={classnames(styles['meta-item'], styles['poster-shape-poster'])} />
-                        ))}
-                    </div>
+                    scrollable ?
+                        <MetaRowScroller>{itemElements}</MetaRowScroller>
+                        :
+                        <div className={styles['meta-items-container']}>
+                            {itemElements}
+                            {Array(Math.max(0, CONSTANTS.CATALOG_PREVIEW_SIZE - items.length)).fill(null).map((_, index) => (
+                                <div key={index} className={classnames(styles['meta-item'], styles['poster-shape-poster'])} />
+                            ))}
+                        </div>
             }
         </div>
     );
@@ -106,6 +110,7 @@ MetaRow.propTypes = {
     }),
     itemComponent: PropTypes.elementType,
     notifications: PropTypes.object,
+    scrollable: PropTypes.bool,
 };
 
 module.exports = MetaRow;

@@ -3,6 +3,11 @@
 @import (reference) '~@stremio/stremio-colors/less/stremio-colors.less';
 @import (reference) '~stremio/common/screen-sizes.less';
 
+:import('~stremio/components/MetaItem/styles.less') {
+    poster-container: poster-container;
+    poster-image-layer: poster-image-layer;
+}
+
 :import('~stremio/components/Multiselect/styles.less') {
     multiselect-menu-container: menu-container;
     multiselect-modal-container: modal-container;
@@ -176,7 +181,7 @@
                 align-self: stretch;
                 display: grid;
                 grid-auto-rows: max-content;
-                align-items: center;
+                align-items: start;
                 grid-gap: 0.5rem;
                 margin-right: 1.5rem;
                 overflow-y: auto;
@@ -194,8 +199,7 @@
                         display: flex;
                         flex-direction: row;
                         align-items: center;
-                        justify-content: center;
-                        height: 2.8rem;
+                        height: 3.4rem;
 
                         .title-label {
                             flex: none;
@@ -339,6 +343,18 @@
                 .meta-items-container {
                     grid-template-columns: repeat(5, 1fr);
                     margin-right: 0;
+
+                    // Yammbo: aquí no hay panel de vista previa, así que la portada
+                    // "seleccionada" no significa nada: se pinta como las demás.
+                    > :global(.selected):not(:hover):not(:focus) {
+                        .poster-container {
+                            box-shadow: none;
+
+                            .poster-image-layer {
+                                transform: none;
+                            }
+                        }
+                    }
                 }
             }
 
@@ -371,10 +387,18 @@
         .discover-content {
             .catalog-container {
                 .selectable-inputs-container {
-                    justify-content: space-between;
+                    padding: 1rem 0.75rem;
 
+                    // Yammbo: tipo y catálogo a la vista; el resto, en Filtros.
                     .select-input {
-                        &:nth-child(n+2) {
+                        flex: 1 1 0;
+                        min-width: 0;
+
+                        &:not(:first-child) {
+                            margin-left: 0.5rem;
+                        }
+
+                        &:nth-child(n+3) {
                             display: none;
 
                             &~.filter-container {
@@ -384,9 +408,19 @@
                             }
                         }
                     }
+
+                    .filter-container {
+                        flex: none;
+
+                        .filter-button {
+                            margin-left: 0.5rem;
+                        }
+                    }
                 }
 
                 .meta-items-container {
+                    padding: 0 0.5rem;
+                    grid-gap: 0.25rem;
                     grid-template-columns: repeat(3, 1fr);
                 }
             }
@@ -399,7 +433,7 @@
                 .select-input {
                     display: none;
 
-                    &:nth-child(n+2) {
+                    &:nth-child(n+3) {
                         display: flex;
 
                         &:not(:last-child) {

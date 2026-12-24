@@ -9,10 +9,10 @@ const { Button } = require('stremio/components');
 const CONSTANTS = require('stremio/common/CONSTANTS');
 const styles = require('./styles');
 
-const MetaRowPlaceholder = ({ className, title, deepLinks }) => {
+const MetaRowPlaceholder = ({ className, title, deepLinks, scrollable }) => {
     const { t } = useTranslation();
     return (
-        <div className={classnames(className, styles['meta-row-placeholder-container'])}>
+        <div className={classnames(className, styles['meta-row-placeholder-container'], { [styles['scrollable']]: scrollable })}>
             <div className={styles['header-container']}>
                 <div className={styles['title-container']} title={typeof title === 'string' && title.length > 0 ? title : null}>
                     {typeof title === 'string' && title.length > 0 ? title : null}
@@ -46,7 +46,8 @@ MetaRowPlaceholder.propTypes = {
     title: PropTypes.string,
     deepLinks: PropTypes.shape({
         discover: PropTypes.string
-    })
+    }),
+    scrollable: PropTypes.bool
 };
 
 module.exports = MetaRowPlaceholder;
