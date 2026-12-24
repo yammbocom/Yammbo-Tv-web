@@ -13,7 +13,7 @@ const useBinaryState = require('stremio/common/useBinaryState');
 const { ICON_FOR_TYPE } = require('stremio/common/CONSTANTS');
 const styles = require('./styles');
 
-const MetaItem = React.memo(({ className, type, name, poster, posterShape, posterChangeCursor, progress, newVideos, options, deepLinks, dataset, optionOnSelect, onDismissClick, onPlayClick, watched, ...props }) => {
+const MetaItem = React.memo(({ className, type, name, poster, posterShape, posterChangeCursor, progress, newVideos, options, deepLinks, dataset, optionOnSelect, onDismissClick, dismissTitle, onPlayClick, watched, ...props }) => {
     const { t } = useTranslation();
     const [menuOpen, onMenuOpen, onMenuClose] = useBinaryState(false);
     const href = React.useMemo(() => {
@@ -52,6 +52,19 @@ const MetaItem = React.memo(({ className, type, name, poster, posterShape, poste
             });
         }
     }, [dataset, optionOnSelect]);
+    // En Biblioteca (dismissTitle) la × es la única forma de quitar un título sin
+    // abrirlo: también se llega con el tabulador.
+    const dismissOnKeyDown = React.useCallback((event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            event.stopPropagation();
+            event.currentTarget.click();
+        }
+    }, []);
+    const dismissButtonProps = dismissTitle ?
+        { 'role': 'button', 'tabIndex': 0, 'aria-label': `${dismissTitle}: ${name}`, 'onKeyDown': dismissOnKeyDown }
+        :
+        null;
     const renderPosterFallback = React.useCallback(() => (
         <Icon
             className={styles['placeholder-icon']}
@@ -66,7 +79,7 @@ const MetaItem = React.memo(({ className, type, name, poster, posterShape, poste
             <div className={classnames(styles['poster-container'], { 'poster-change-cursor': posterChangeCursor })}>
                 {
                     onDismissClick ?
-                        <div title={t('LIBRARY_RESUME_DISMISS')} className={styles['dismiss-icon-layer']} onClick={onDismissClick}>
+                        <div title={dismissTitle || t('LIBRARY_RESUME_DISMISS')} className={styles['dismiss-icon-layer']} onClick={onDismissClick} {...dismissButtonProps}>
                             <Icon className={styles['dismiss-icon']} name={'close'} />
                             <div className={styles['dismiss-icon-backdrop']} />
                         </div>
@@ -173,6 +186,7 @@ MetaItem.propTypes = {
     dataset: PropTypes.object,
     optionOnSelect: PropTypes.func,
     onDismissClick: PropTypes.func,
+    dismissTitle: PropTypes.string,
     onPlayClick: PropTypes.func,
     onClick: PropTypes.func,
     watched: PropTypes.bool

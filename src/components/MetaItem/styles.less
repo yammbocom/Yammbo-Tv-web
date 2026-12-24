@@ -77,7 +77,6 @@
         object-fit: contain;
         padding: 14%;
         box-sizing: border-box;
-        opacity: 1;
     }
 
     .poster-container {
@@ -107,6 +106,12 @@
             border-radius: 100%;
             opacity: 0;
             transition: opacity 0.1s ease-in;
+
+            &:focus-visible {
+                z-index: 1;
+                outline: 0.15rem solid var(--primary-foreground-color);
+                opacity: 1;
+            }
 
             .dismiss-icon {
                 z-index: 1;
@@ -168,7 +173,6 @@
                 height: 100%;
                 object-position: center;
                 object-fit: cover;
-                opacity: 0.9;
                 overflow-clip-margin: unset;
             }
 
@@ -315,35 +319,33 @@
     .title-bar-container {
         display: flex;
         flex-direction: row;
-        align-items: center;
-        height: 4rem;
+        align-items: flex-start;
+        height: 3.4rem;
+        padding-top: 0.6rem;
         overflow: visible;
 
         .title-label {
             flex: 1;
-            padding-left: 1.5rem;
+            min-width: 0;
             font-weight: 600;
-            text-align: center;
+            line-height: 1.25;
             color: var(--primary-foreground-color);
             display: -webkit-box;
             -webkit-line-clamp: 2;
             -webkit-box-orient: vertical;
             overflow: hidden;
-
-            &:only-child {
-                padding: 0 0.5rem;
-            }
         }
 
         .menu-label-container {
             z-index: 1;
             flex: none;
-            width: 1.5rem;
-            height: 4rem;
-            padding: 1rem 0;
+            width: 1.75rem;
+            height: 2.5rem;
+            margin-top: -0.6rem;
+            margin-right: -0.5rem;
+            padding: 0.5rem 0;
             background-color: transparent;
             opacity: 0;
-            transform: translateX(1rem);
             transition: opacity 0.1s ease-out;
 
             .icon {
@@ -384,9 +386,45 @@
 @media only screen and (max-width: @minimum) {
     .meta-item-container {
         padding: 0.5rem;
+    }
+}
 
-        .title-bar-container {
-            margin-top: 0.5rem;
+// Yammbo: con el dedo no hay "pasar por encima": quitar de Continuar viendo y el
+// menú tienen que verse siempre, y con sitio para acertar.
+@media (hover: none) and (pointer: coarse) {
+    .meta-item-container {
+        .poster-container {
+            .dismiss-icon-layer {
+                top: 0.4rem;
+                left: 0.4rem;
+                width: 2rem;
+                height: 2rem;
+                overflow: visible;
+                opacity: 1;
+
+                &::after {
+                    content: '';
+                    position: absolute;
+                    inset: -0.5rem;
+                }
+
+                .dismiss-icon {
+                    opacity: 1;
+                }
+
+                .dismiss-icon-backdrop {
+                    border-radius: 50%;
+                }
+            }
+
+            // Comparten esquina.
+            .dismiss-icon-layer ~ .watched-icon-layer {
+                display: none;
+            }
+        }
+
+        .title-bar-container .menu-label-container {
+            opacity: 1;
         }
     }
 }
