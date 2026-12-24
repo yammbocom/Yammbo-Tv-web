@@ -10,7 +10,7 @@ const { useRouteFocused } = require('stremio-router');
 const { useServices } = require('stremio/services');
 const { onFileDrop, useSettings, useProfile, useFullscreen, useBinaryState, useToast, useStreamingServer, withCoreSuspender, CONSTANTS, useShell, usePlatform, onShortcut, useYamboUser } = require('stremio/common');
 const { HorizontalNavBar, Transition, ContextMenu } = require('stremio/components');
-const { yamboPaywallText } = require('stremio/common/yamboPaywall');
+const { yamboPaywallText, yamboEmbedBlockedText } = require('stremio/common/yamboPaywall');
 const yamboTelemetry = require('stremio/common/yamboTelemetry');
 const BufferingLoader = require('./BufferingLoader');
 const VolumeChangeIndicator = require('./VolumeChangeIndicator');
@@ -33,6 +33,25 @@ const { default: Indicator } = require('./Indicator/Indicator');
 
 // Yammbo TV: hosters cuyas páginas embed devuelve el backend (ComxService::streams).
 const YAMMBO_EMBED_HOSTS = ['api.moviemaster.lat'];
+// CDNs de los que tira el embed de MovieMaster. Si el navegador no puede
+// alcanzarlos (TLS bloqueado por el ISP/wifi), el iframe carga pero no reproduce.
+const YAMMBO_EMBED_PROBE_URLS = ['https://latgw.fun/', 'https://stream.andromedans.live/'];
+
+// Prueba de alcance sin CORS: cualquier respuesta HTTP resuelve; solo rechaza
+// si falla la red/TLS. Devuelve false tambien si tarda mas de 6 s.
+const yammboProbeUrl = (url) => new Promise((resolve) => {
+    let done = false;
+    const finish = (ok) => { if (!done) { done = true; resolve(ok); } };
+    const timer = setTimeout(() => finish(false), 6000);
+    try {
+        window.fetch(url, { mode: 'no-cors', cache: 'no-store' })
+            .then(() => { clearTimeout(timer); finish(true); })
+            .catch(() => { clearTimeout(timer); finish(false); });
+    } catch (e) {
+        clearTimeout(timer);
+        finish(false);
+    }
+});
 
 const findTrackByLang = (tracks, lang) => tracks.find((track) => track.lang === lang || langs.where('1', track.lang)?.[2] === lang);
 const findTrackById = (tracks, id) => tracks.find((track) => track.id === id);
@@ -78,6 +97,7 @@ const Player = ({ urlParams, queryParams }) => {
     })();
     const yammboPremium = !!(yamboUser && yamboUser.subscription_active);
     const yammboPaywall = yamboPaywallText(i18n && i18n.language);
+    const yammboEmbedNotice = yamboEmbedBlockedText(i18n && i18n.language);
     // Yammbo TV: la TV en vivo (canales yiptv:..., Worker /iptv/*) es solo Premium.
     // Se detecta por el id de la ruta #/player/<stream>/<t>/<t>/tv/<id>/<videoId>
     // (urlParams, ya decodificado y disponible antes de que cargue el core), o por
@@ -122,8 +142,34 @@ const Player = ({ urlParams, queryParams }) => {
     const [yamboEmbedLoadedKey, setYamboEmbedLoadedKey] = React.useState(null);
     const yamboEmbedOnLoad = React.useCallback(() => setYamboEmbedLoadedKey(yamboEmbedKeyRef.current), []);
     const yamboEmbedLoaded = yamboEmbedLoadedKey === yamboEmbedKey;
+    // Si ni latgw.fun ni stream.andromedans.live responden desde este navegador,
+    // el ISP/wifi esta bloqueando los CDN del proveedor: aviso claro al usuario
+    // y no se cuenta la sesion como reproduciendo (telemetria).
+    const [yammboEmbedBlocked, setYammboEmbedBlocked] = React.useState(false);
+    const yammboEmbedReportedRef = React.useRef(null);
+    React.useEffect(() => {
+        setYammboEmbedBlocked(false);
+        if (!yammboEmbedUrl || !yammboPremium) {
+            return undefined;
+        }
+        let cancelled = false;
+        Promise.all(YAMMBO_EMBED_PROBE_URLS.map(yammboProbeUrl)).then((results) => {
+            if (cancelled) {
+                return;
+            }
+            const blocked = !results.some(Boolean);
+            setYammboEmbedBlocked(blocked);
+            if (blocked && yammboEmbedReportedRef.current !== yammboEmbedUrl) {
+                yammboEmbedReportedRef.current = yammboEmbedUrl;
+                yamboTelemetry.trackError('embed_blocked', 'cdn unreachable');
+            }
+        }).catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    }, [yammboEmbedUrl, yammboPremium]);
     const yamboPlaying = yammboEmbedUrl ?
-        yamboEmbedLoaded
+        yamboEmbedLoaded && !yammboEmbedBlocked
         :
         !yammboNoVideo && video.state.paused === false && !video.state.buffering && video.state.time > 0;
     React.useEffect(() => {
@@ -949,6 +995,12 @@ const Player = ({ urlParams, queryParams }) => {
                         onClick={onVideoClick}
                         onDoubleClick={onVideoDoubleClick}
                     />
+            }
+            {
+                yammboEmbedUrl && yammboPremium && yammboEmbedBlocked ?
+                    <div className={styles['embed-blocked-banner']} role="status">{yammboEmbedNotice.notice}</div>
+                    :
+                    null
             }
             {
                 !video.state.loaded && !yammboNoVideo ?

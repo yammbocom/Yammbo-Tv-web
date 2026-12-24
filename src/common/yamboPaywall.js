@@ -10,8 +10,19 @@ const YAMBO_PAYWALL = {
     fr: { title: 'Passez Premium pour regarder', sub: 'Activez votre abonnement et regardez tout le catalogue sur le web, le mobile et la TV.', button: 'Activer l\'abonnement', back: 'Retour', close: 'Fermer' },
 };
 
+const YAMBO_EMBED_BLOCKED = {
+    en: { notice: 'Your internet provider is blocking the video server. Turn on a VPN or use mobile data to watch.' },
+    es: { notice: 'Tu proveedor de internet está bloqueando el servidor de vídeo. Activa una VPN o usa datos móviles para ver.' },
+    pt: { notice: 'Sua operadora de internet está bloqueando o servidor de vídeo. Ative uma VPN ou use dados móveis para assistir.' },
+    fr: { notice: 'Votre fournisseur internet bloque le serveur vidéo. Activez un VPN ou utilisez les données mobiles pour regarder.' },
+};
+
 const yamboPaywallText = (language) => {
     return YAMBO_PAYWALL[String(language || 'en').split('-')[0].toLowerCase()] || YAMBO_PAYWALL.en;
 };
 
-module.exports = { YAMBO_PAYWALL, yamboPaywallText };
+const yamboEmbedBlockedText = (language) => {
+    return YAMBO_EMBED_BLOCKED[String(language || 'en').split('-')[0].toLowerCase()] || YAMBO_EMBED_BLOCKED.en;
+};
+
+module.exports = { YAMBO_PAYWALL, yamboPaywallText, yamboEmbedBlockedText };
