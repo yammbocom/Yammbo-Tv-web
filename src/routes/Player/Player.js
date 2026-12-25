@@ -132,22 +132,20 @@ const Player = ({ urlParams, queryParams }) => {
         const parts = /^[^:]+:(\d+):(\d+)$/.exec(urlParams.videoId);
         return parts ? `T${parts[1]}E${parts[2]}` : null;
     })();
-    // Embed (iframe): se da por reproduciendo cuando el iframe de ese contenido terminó de cargar;
-    // si hay embed solo cuenta el embed (el vídeo nativo no se monta).
-    // La clave es url + contenido + capítulo y se compara en el mismo render: al cambiar de
-    // capítulo el core aún devuelve un rato la url del anterior y no debe contar como cargado.
+    // Embed (iframe): la clave es url + contenido + capítulo; al cambiar de
+    // capítulo el core aún devuelve un rato la url del anterior y no debe
+    // heredar su estado de reproducción. Ya no se da por reproducido al cargar
+    // el iframe: solo cuando el reproductor manda mm:time (evento documentado).
     const yamboEmbedKey = `${yammboEmbedUrl || ''}|${yamboPlayId || ''}|${yamboPlayEpisode || ''}`;
-    const yamboEmbedKeyRef = React.useRef(yamboEmbedKey);
-    yamboEmbedKeyRef.current = yamboEmbedKey;
-    const [yamboEmbedLoadedKey, setYamboEmbedLoadedKey] = React.useState(null);
-    const yamboEmbedOnLoad = React.useCallback(() => setYamboEmbedLoadedKey(yamboEmbedKeyRef.current), []);
-    const yamboEmbedLoaded = yamboEmbedLoadedKey === yamboEmbedKey;
     // Si ni latgw.fun ni stream.andromedans.live responden desde este navegador,
     // el ISP/wifi esta bloqueando los CDN del proveedor: aviso claro al usuario
     // y no se cuenta la sesion como reproduciendo (telemetria).
     const [yammboEmbedBlocked, setYammboEmbedBlocked] = React.useState(false);
     const [yammboEmbedProbeTick, setYammboEmbedProbeTick] = React.useState(0);
     const yammboEmbedReportedRef = React.useRef(null);
+    const yammboEmbedFrameRef = React.useRef(null);
+    const yammboEmbedPlayingRef = React.useRef(false);
+    const [yammboEmbedPlaying, setYammboEmbedPlaying] = React.useState(false);
     React.useEffect(() => {
         setYammboEmbedBlocked(false);
         if (!yammboEmbedUrl || !yammboPremium) {
@@ -162,8 +160,9 @@ const Player = ({ urlParams, queryParams }) => {
             const playerOk = !!results[0];
             const anyContentCdnOk = results.slice(1).some(Boolean);
             const blocked = !playerOk || !anyContentCdnOk;
-            setYammboEmbedBlocked(blocked);
-            if (blocked && yammboEmbedReportedRef.current !== yammboEmbedUrl) {
+            // Si el reproductor ya mando mm:time, estaba reproduciendo de verdad.
+            setYammboEmbedBlocked(blocked && !yammboEmbedPlayingRef.current);
+            if (blocked && !yammboEmbedPlayingRef.current && yammboEmbedReportedRef.current !== yammboEmbedUrl) {
                 yammboEmbedReportedRef.current = yammboEmbedUrl;
                 yamboTelemetry.trackError('embed_blocked', playerOk ? 'cdn unreachable' : 'player unreachable');
             }
@@ -172,8 +171,42 @@ const Player = ({ urlParams, queryParams }) => {
             cancelled = true;
         };
     }, [yammboEmbedUrl, yammboPremium, yammboEmbedProbeTick]);
+    // Eventos documentados del reproductor MovieMaster: mm:time (una vez por
+    // segundo mientras reproduce de verdad) y mm:ended. Solo contamos la sesion
+    // como reproduciendo cuando llega mm:time, no solo por cargar el iframe.
+    React.useEffect(() => {
+        yammboEmbedPlayingRef.current = false;
+        setYammboEmbedPlaying(false);
+        if (!yammboEmbedUrl) {
+            return undefined;
+        }
+        const onMessage = (event) => {
+            if (event.origin !== 'https://api.moviemaster.lat') {
+                return;
+            }
+            const frame = yammboEmbedFrameRef.current;
+            if (frame && event.source && event.source !== frame.contentWindow) {
+                return;
+            }
+            if (event.data === 'mm:ended') {
+                yammboEmbedPlayingRef.current = false;
+                setYammboEmbedPlaying(false);
+                return;
+            }
+            const data = event.data;
+            if (data && data.type === 'mm:time' && typeof data.currentTime === 'number' && data.currentTime > 0) {
+                yammboEmbedPlayingRef.current = true;
+                setYammboEmbedPlaying(true);
+                setYammboEmbedBlocked(false);
+            }
+        };
+        window.addEventListener('message', onMessage);
+        return () => {
+            window.removeEventListener('message', onMessage);
+        };
+    }, [yammboEmbedUrl, yammboEmbedKey, yammboEmbedProbeTick]);
     const yamboPlaying = yammboEmbedUrl ?
-        yamboEmbedLoaded && !yammboEmbedBlocked
+        yammboEmbedPlaying && !yammboEmbedBlocked
         :
         !yammboNoVideo && video.state.paused === false && !video.state.buffering && video.state.time > 0;
     React.useEffect(() => {
@@ -984,9 +1017,9 @@ const Player = ({ urlParams, queryParams }) => {
                     yammboPremium &&
                     <iframe
                         key={`${yammboEmbedUrl}|${yammboEmbedProbeTick}`}
+                        ref={yammboEmbedFrameRef}
                         className={classnames(styles['layer'], styles['embed-layer'])}
                         src={yammboEmbedUrl}
-                        onLoad={yamboEmbedOnLoad}
                         sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
                         allowFullScreen
                         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
