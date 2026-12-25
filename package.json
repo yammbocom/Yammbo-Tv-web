@@ -8,9 +8,10 @@
     "scripts": {
         "start": "webpack serve --mode development",
         "start-prod": "webpack serve --mode production",
-        "build": "webpack --mode production",
+        "build": "npm run lint:undef && webpack --mode production",
         "test": "jest",
         "lint": "eslint src",
+        "lint:undef": "sh scripts/lint-undef.sh",
         "scan-translations": "pnpx jest ./tests/i18nScan.test.js"
     },
     "dependencies": {
