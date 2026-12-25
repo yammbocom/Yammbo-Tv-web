@@ -204,7 +204,7 @@ const Player = ({ urlParams, queryParams }) => {
         return () => {
             window.removeEventListener('message', onMessage);
         };
-    }, [yammboEmbedUrl, yammboEmbedKey, yammboEmbedProbeTick]);
+    }, [yammboEmbedUrl, yamboEmbedKey, yammboEmbedProbeTick]);
     const yamboPlaying = yammboEmbedUrl ?
         yammboEmbedPlaying && !yammboEmbedBlocked
         :
