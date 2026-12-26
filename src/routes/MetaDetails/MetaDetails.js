@@ -42,14 +42,15 @@ const MetaDetails = ({ urlParams, queryParams }) => {
             null;
     }, [metaDetails.metaItem, streamPath]);
     // Yammbo TV: si la serie tiene versión propia se abre esa ficha, que se ve sin
-    // el reproductor externo. Con un capítulo ya elegido, o en una película (los
-    // clásicos van en versión original), solo se ofrece el botón.
+    // el reproductor externo. Con un capítulo ya elegido, si solo tenemos temporadas
+    // sueltas o en una película (los clásicos van en versión original), solo se
+    // ofrece el botón.
     const routeFocused = useRouteFocused();
     const yamboOfficial = useYamboOfficial(urlParams.type, urlParams.id);
     const yamboOfficialText = useYamboOfficial.yamboOfficialText(i18n && i18n.language);
     React.useEffect(() => {
         // Con el reproductor encima, esta ficha sigue montada: no lo cierra.
-        if (!routeFocused || !yamboOfficial || !yamboOfficial.official || urlParams.type !== 'series') return;
+        if (!routeFocused || !yamboOfficial || !yamboOfficial.fromStart || urlParams.type !== 'series') return;
         if (urlParams.videoId) {
             // Al volver de un capítulo de la ficha general se vuelve a su lista.
             useYamboOfficial.chooseGeneral(urlParams.id);

@@ -1,6 +1,7 @@
 // Yammbo TV: títulos que tenemos en versión oficial (YouTube de la distribuidora
 // o cine clásico) y que además salen en el catálogo general, donde dependen de un
-// reproductor externo. El Worker da la tabla id de IMDb -> ficha propia.
+// reproductor externo. El Worker da la tabla id general -> ficha propia, con el id
+// del catálogo (comx:<tmdb>) antes que el de IMDb.
 
 const { useState, useEffect, useMemo } = require('react');
 
@@ -47,8 +48,14 @@ const titleHash = (type, id) => type === 'movie' ?
     :
     `#/detail/series/${encodeURIComponent(id)}`;
 
-// { official } en una ficha general que tiene versión propia, { general } en la
-// ficha propia de una serie, null en el resto.
+// Capítulos que trae la ficha general: la mayoría de nuestras series no están ahí.
+const generalEpisodes = (id) => fetch(`/meta/series/${encodeURIComponent(id)}.json`)
+    .then((res) => res.ok ? res.json() : null)
+    .then((data) => data && data.meta && Array.isArray(data.meta.videos) ? data.meta.videos.length : 0)
+    .catch(() => 0);
+
+// { official, fromStart } en una ficha general que tiene versión propia, { general }
+// en la ficha propia de una serie si la general trae más capítulos, null en el resto.
 const useYamboOfficial = (type, id) => {
     const [table, setTable] = useState(titles);
     useEffect(() => {
@@ -56,18 +63,29 @@ const useYamboOfficial = (type, id) => {
         loadTitles().then((loaded) => { if (alive) setTable(loaded); });
         return () => { alive = false; };
     }, [id]);
+    const generalId = useMemo(() => {
+        return table && type === 'series' && typeof id === 'string' && id.startsWith('extras:ytlist:') ?
+            Object.keys(table).find((key) => table[key].id === id) || null
+            :
+            null;
+    }, [table, type, id]);
+    const [fuller, setFuller] = useState(null);
+    useEffect(() => {
+        if (!generalId) return;
+        let alive = true;
+        generalEpisodes(generalId).then((count) => {
+            if (alive && count > table[generalId].episodes) setFuller(generalId);
+        });
+        return () => { alive = false; };
+    }, [table, generalId]);
     return useMemo(() => {
         if (!table || typeof id !== 'string') return null;
         const own = Object.prototype.hasOwnProperty.call(table, id) ? table[id] : null;
         if (own && own.type === type) {
-            return { official: titleHash(own.type, own.id), episodes: own.episodes || null };
+            return { official: titleHash(own.type, own.id), episodes: own.episodes || null, fromStart: own.fromStart === true };
         }
-        const imdb = type === 'series' && id.startsWith('extras:ytlist:') ?
-            Object.keys(table).find((key) => table[key].id === id)
-            :
-            null;
-        return imdb ? { general: titleHash(type, imdb), generalId: imdb } : null;
-    }, [table, type, id]);
+        return generalId !== null && fuller === generalId ? { general: titleHash(type, generalId), generalId } : null;
+    }, [table, type, id, generalId, fuller]);
 };
 
 const yamboOfficialText = (language) => {
