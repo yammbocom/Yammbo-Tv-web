@@ -11,7 +11,7 @@ const SeasonsBar = require('./SeasonsBar');
 const { default: EpisodePicker } = require('../EpisodePicker');
 const styles = require('./styles');
 
-const VideosList = ({ className, metaItem, libraryItem, season, seasonOnSelect, selectedVideoId, toggleNotifications }) => {
+const VideosList = ({ className, notice, metaItem, libraryItem, season, seasonOnSelect, selectedVideoId, toggleNotifications }) => {
     const { core } = useServices();
     const profile = useProfile();
 
@@ -107,6 +107,7 @@ const VideosList = ({ className, metaItem, libraryItem, season, seasonOnSelect, 
 
     return (
         <div className={classnames(className, styles['videos-list-container'])}>
+            {notice}
             {
                 !metaItem || metaItem.content.type === 'Loading' ?
                     <React.Fragment>
@@ -194,6 +195,7 @@ const VideosList = ({ className, metaItem, libraryItem, season, seasonOnSelect, 
 
 VideosList.propTypes = {
     className: PropTypes.string,
+    notice: PropTypes.node,
     metaItem: PropTypes.object,
     libraryItem: PropTypes.object,
     season: PropTypes.number,

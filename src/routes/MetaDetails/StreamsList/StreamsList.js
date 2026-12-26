@@ -42,7 +42,7 @@ const yamboAppStyles = {
     devices: { marginTop: '0.6rem', fontSize: '0.8rem', color: 'rgba(255,255,255,0.5)', letterSpacing: '0.02em' },
 };
 
-const StreamsList = ({ className, video, type, onEpisodeSearch, ...props }) => {
+const StreamsList = ({ className, notice, video, type, onEpisodeSearch, ...props }) => {
     const { t, i18n } = useTranslation();
     const { core } = useServices();
     const platform = usePlatform();
@@ -164,6 +164,7 @@ const StreamsList = ({ className, video, type, onEpisodeSearch, ...props }) => {
     if (!(yamboUser && yamboUser.subscription_active)) {
         return (
             <div className={classnames(className, styles['streams-list-container'])}>
+                {notice}
                 <div className={styles['select-choices-wrapper']}>
                     {
                         video ?
@@ -197,6 +198,7 @@ const StreamsList = ({ className, video, type, onEpisodeSearch, ...props }) => {
 
     return (
         <div className={classnames(className, styles['streams-list-container'])}>
+            {notice}
             <div className={styles['select-choices-wrapper']}>
                 {
                     video ?
@@ -316,6 +318,7 @@ const StreamsList = ({ className, video, type, onEpisodeSearch, ...props }) => {
 
 StreamsList.propTypes = {
     className: PropTypes.string,
+    notice: PropTypes.node,
     streams: PropTypes.arrayOf(PropTypes.object).isRequired,
     video: PropTypes.object,
     type: PropTypes.string,

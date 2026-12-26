@@ -12,6 +12,7 @@ const { onFileDrop, useSettings, useProfile, useFullscreen, useBinaryState, useT
 const { HorizontalNavBar, Transition, ContextMenu } = require('stremio/components');
 const { yamboPaywallText, yamboEmbedBlockedText } = require('stremio/common/yamboPaywall');
 const yamboTelemetry = require('stremio/common/yamboTelemetry');
+const useYamboOfficial = require('stremio/common/useYamboOfficial');
 const BufferingLoader = require('./BufferingLoader');
 const VolumeChangeIndicator = require('./VolumeChangeIndicator');
 const Error = require('./Error');
@@ -103,6 +104,10 @@ const Player = ({ urlParams, queryParams }) => {
     })());
     const yammboFreePlayback = yammboFree || yammboEmbedIsYouTube;
     const yammboPaywall = yamboPaywallText(i18n && i18n.language);
+    // El reproductor externo falla a veces: si el título tiene versión propia, la
+    // barra de arriba lleva a ella.
+    const yamboOfficial = useYamboOfficial(urlParams.type, urlParams.id);
+    const yamboOfficialHref = yammboPremium && yammboEmbedUrl && !yammboEmbedIsYouTube && yamboOfficial ? yamboOfficial.official || null : null;
     const yammboEmbedNotice = yamboEmbedBlockedText(i18n && i18n.language);
     // Yammbo TV: la TV en vivo (canales yiptv:..., Worker /iptv/*) es solo Premium.
     // Se detecta por el id de la ruta #/player/<stream>/<t>/<t>/tv/<id>/<videoId>
@@ -1117,13 +1122,29 @@ const Player = ({ urlParams, queryParams }) => {
                 // sin ella, en la app instalada del iPhone no había botón para volver.
                 !yammboNoVideo || (yammboEmbedUrl && (yammboPremium || yammboFreePlayback)) ?
                     <HorizontalNavBar
-                        className={classnames(styles['layer'], styles['nav-bar-layer'], { [styles['embed-nav-bar-layer']]: !!yammboEmbedUrl })}
+                        className={classnames(styles['layer'], styles['nav-bar-layer'], { [styles['embed-nav-bar-layer']]: !!yammboEmbedUrl, [styles['with-official']]: !!yamboOfficialHref && !sideDrawerOpen })}
                         title={player.title !== null ? player.title : ''}
                         backButton={true}
                         fullscreenButton={!yammboEmbedUrl}
                         onMouseMove={onBarMouseMove}
                         onMouseOver={onBarMouseMove}
                     />
+                    :
+                    null
+            }
+            {
+                // El panel de capítulos tiene su botón de cerrar en esa misma esquina.
+                yamboOfficialHref && !sideDrawerOpen ?
+                    <a
+                        className={styles['official-button']}
+                        href={yamboOfficialHref}
+                        onClick={(event) => {
+                            event.preventDefault();
+                            window.location.replace(yamboOfficialHref);
+                        }}
+                    >
+                        {useYamboOfficial.yamboOfficialText(i18n && i18n.language).short}
+                    </a>
                     :
                     null
             }

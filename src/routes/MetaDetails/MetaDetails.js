@@ -5,9 +5,11 @@ const { useTranslation } = require('react-i18next');
 const PropTypes = require('prop-types');
 const classnames = require('classnames');
 const { useServices } = require('stremio/services');
+const { useRouteFocused } = require('stremio-router');
 const { withCoreSuspender } = require('stremio/common');
 const yamboTelemetry = require('stremio/common/yamboTelemetry');
-const { VerticalNavBar, HorizontalNavBar, DelayedRenderer, Image, MetaPreview, ModalDialog } = require('stremio/components');
+const useYamboOfficial = require('stremio/common/useYamboOfficial');
+const { Button, VerticalNavBar, HorizontalNavBar, DelayedRenderer, Image, MetaPreview, ModalDialog } = require('stremio/components');
 const StreamsList = require('./StreamsList');
 const VideosList = require('./VideosList');
 const useMetaDetails = require('./useMetaDetails');
@@ -16,7 +18,7 @@ const useMetaExtensionTabs = require('./useMetaExtensionTabs');
 const styles = require('./styles');
 
 const MetaDetails = ({ urlParams, queryParams }) => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const { core } = useServices();
     const metaDetails = useMetaDetails(urlParams);
     const [season, setSeason] = useSeason(urlParams, queryParams);
@@ -39,6 +41,34 @@ const MetaDetails = ({ urlParams, queryParams }) => {
             :
             null;
     }, [metaDetails.metaItem, streamPath]);
+    // Yammbo TV: si la serie tiene versión propia se abre esa ficha, que se ve sin
+    // el reproductor externo. Con un capítulo ya elegido, o en una película (los
+    // clásicos van en versión original), solo se ofrece el botón.
+    const routeFocused = useRouteFocused();
+    const yamboOfficial = useYamboOfficial(urlParams.type, urlParams.id);
+    const yamboOfficialText = useYamboOfficial.yamboOfficialText(i18n && i18n.language);
+    React.useEffect(() => {
+        // Con el reproductor encima, esta ficha sigue montada: no lo cierra.
+        if (!routeFocused || !yamboOfficial || !yamboOfficial.official || urlParams.type !== 'series') return;
+        if (urlParams.videoId) {
+            // Al volver de un capítulo de la ficha general se vuelve a su lista.
+            useYamboOfficial.chooseGeneral(urlParams.id);
+            return;
+        }
+        if (!useYamboOfficial.generalChosen.has(urlParams.id)) window.location.replace(yamboOfficial.official);
+    }, [routeFocused, yamboOfficial, urlParams.type, urlParams.id, urlParams.videoId]);
+    const yamboNotice = yamboOfficial === null ?
+        null
+        :
+        yamboOfficial.official ?
+            <Button className={styles['official-button']} href={yamboOfficial.official}>
+                {yamboOfficialText.watch}
+                {yamboOfficial.episodes ? ` · ${yamboOfficial.episodes} ${yamboOfficialText.episodes}` : null}
+            </Button>
+            :
+            <Button className={styles['general-link']} href={yamboOfficial.general} onClick={() => useYamboOfficial.chooseGeneral(yamboOfficial.generalId)}>
+                {yamboOfficialText.general}
+            </Button>;
     // Yammbo TV: cuando window.YAMBO_USER presente (o detectable via session),
     // usar nuestro backend Laravel (/api/app-tv/library/toggle) en vez del Stremio Core dispatch.
     const [yamboInLibrary, setYamboInLibrary] = React.useState(null);
@@ -285,6 +315,7 @@ const MetaDetails = ({ urlParams, queryParams }) => {
                     streamPath !== null ?
                         <StreamsList
                             className={styles['streams-list']}
+                            notice={yamboNotice}
                             streams={metaDetails.streams}
                             video={video}
                             type={streamPath.type}
@@ -294,6 +325,7 @@ const MetaDetails = ({ urlParams, queryParams }) => {
                         metaPath !== null ?
                             <VideosList
                                 className={styles['videos-list']}
+                                notice={yamboNotice}
                                 metaItem={metaDetails.metaItem}
                                 libraryItem={metaDetails.libraryItem}
                                 season={season}

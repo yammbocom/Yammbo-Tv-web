@@ -105,6 +105,31 @@
             border-radius: var(--border-radius) 0 0 var(--border-radius);
             background-color: rgba(10, 10, 10, 0.92);
         }
+
+        // Yammbo: enlaces entre la ficha general y la versión propia del título.
+        .official-button, .general-link {
+            flex: none;
+            align-self: stretch;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 3rem;
+            margin: 1rem 1rem 0;
+            padding: 0.5rem 1rem;
+            border-radius: 0.6rem;
+            font-size: 1rem;
+            text-align: center;
+            color: #fff;
+        }
+
+        .official-button {
+            background: #e50914;
+            font-weight: 700;
+        }
+
+        .general-link {
+            background: rgba(255, 255, 255, 0.08);
+        }
     }
 }
 

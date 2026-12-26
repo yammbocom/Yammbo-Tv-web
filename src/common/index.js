@@ -31,6 +31,7 @@ const useTranslate = require('./useTranslate');
 const { default: useOrientation } = require('./useOrientation');
 const { default: useLanguageSorting } = require('./useLanguageSorting');
 const useYamboUser = require('./useYamboUser');
+const useYamboOfficial = require('./useYamboOfficial');
 
 module.exports = {
     FileDropProvider,
@@ -71,4 +72,5 @@ module.exports = {
     useOrientation,
     useLanguageSorting,
     useYamboUser,
+    useYamboOfficial,
 };
