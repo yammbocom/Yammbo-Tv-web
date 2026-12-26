@@ -27,8 +27,12 @@ const useTranslate = () => {
                 // Yammbo: sin sufijo " - <tipo>" si el nombre ya contiene el tipo
                 // ("Películas populares - Película"); "Acción - Película" lo conserva.
                 const plain = (text) => String(text).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-                const typeStem = plain(translatedType).trim().replace(/s$/, '');
-                if (typeStem && plain(translatedName).includes(typeStem)) {
+                // Los nombres de catálogo están en español: con la interfaz en otro
+                // idioma también cuenta el tipo en español ("Películas - Movie").
+                const typeStems = [translatedType, { movie: 'Películas', series: 'Series' }[type] || '']
+                    .map((text) => plain(text).trim().replace(/s$/, ''))
+                    .filter((text) => text.length > 0);
+                if (typeStems.some((stem) => plain(translatedName).includes(stem))) {
                     return translatedName;
                 }
                 return `${translatedName} - ${translatedType}`;

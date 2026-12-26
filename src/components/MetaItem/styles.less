@@ -176,12 +176,40 @@
                 overflow-clip-margin: unset;
             }
 
+            .placeholder {
+                flex: none;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 0.75rem;
+                width: 100%;
+                height: 100%;
+                padding: 1rem;
+                box-sizing: border-box;
+                background: linear-gradient(160deg, #26262a, #121214);
+            }
+
             .placeholder-icon {
                 flex: none;
-                width: 80%;
-                height: 50%;
+                width: 40%;
+                height: 22%;
                 color: var(--primary-foreground-color);
-                opacity: 0.2;
+                opacity: 0.35;
+            }
+
+            .placeholder-title {
+                flex: none;
+                max-width: 100%;
+                font-weight: 700;
+                line-height: 1.2;
+                text-align: center;
+                overflow-wrap: anywhere;
+                color: var(--primary-foreground-color);
+                display: -webkit-box;
+                -webkit-line-clamp: 4;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
             }
         }
 

@@ -265,7 +265,7 @@ const StreamsList = ({ className, video, type, onEpisodeSearch, ...props }) => {
                                 }
                                 <div className={styles['streams-container']} ref={streamsContainerRef}>
                                     {filteredStreams.map((stream, index) => (
-                                        stream.behaviorHints && stream.behaviorHints.yammboEmbed && stream.deepLinks && typeof stream.deepLinks.player === 'string' ?
+                                        stream.behaviorHints && (stream.behaviorHints.yammboEmbed || stream.behaviorHints.yammboWatch) && stream.deepLinks && typeof stream.deepLinks.player === 'string' ?
                                             <Button key={index} className={styles['watch-now']} title={yamboCta.watch} href={stream.deepLinks.player} onClick={stream.onClick}>
                                                 <div className={styles['watch-now-icon']}>
                                                     <Icon className={styles['watch-now-play']} name={'play'} />

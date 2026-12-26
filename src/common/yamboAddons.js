@@ -9,8 +9,8 @@ const YAMBO_CATALOG_ID = 'com.yammbo.tv';
 // lo que el navegador puede reproducir). El catálogo lo ve todo el mundo;
 // reproducir un canal es solo Premium (LiveTv, ficha y reproductor).
 const YAMBO_IPTV_ID = 'com.yammbo.iptv';
-// Fuentes gratis (YouTube oficial, Archive.org y servicios legales) servidas
-// por el mismo Worker que la TV en vivo en /extras/*.
+// Contenido gratis (películas, series, anime, documentales y cine clásico)
+// servido por el mismo Worker que la TV en vivo en /extras/*.
 const YAMBO_EXTRAS_ID = 'com.yammbo.extras';
 const YAMBO_MANAGED_IDS = [YAMBO_PREMIUM_ID, YAMBO_CATALOG_ID, YAMBO_IPTV_ID, YAMBO_EXTRAS_ID];
 

@@ -65,12 +65,21 @@ const MetaItem = React.memo(({ className, type, name, poster, posterShape, poste
         { 'role': 'button', 'tabIndex': 0, 'aria-label': `${dismissTitle}: ${name}`, 'onKeyDown': dismissOnKeyDown }
         :
         null;
+    // Yammbo TV: sin portada, la tarjeta lleva el título; solo con el icono parecía vacía.
     const renderPosterFallback = React.useCallback(() => (
-        <Icon
-            className={styles['placeholder-icon']}
-            name={ICON_FOR_TYPE.has(type) ? ICON_FOR_TYPE.get(type) : ICON_FOR_TYPE.get('other')}
-        />
-    ), [type]);
+        <div className={styles['placeholder']}>
+            <Icon
+                className={styles['placeholder-icon']}
+                name={ICON_FOR_TYPE.has(type) ? ICON_FOR_TYPE.get(type) : ICON_FOR_TYPE.get('other')}
+            />
+            {
+                typeof name === 'string' && name.length > 0 ?
+                    <div className={styles['placeholder-title']}>{name}</div>
+                    :
+                    null
+            }
+        </div>
+    ), [type, name]);
     const renderMenuLabelContent = React.useCallback(() => (
         <Icon className={styles['icon']} name={'more-vertical'} />
     ), []);
