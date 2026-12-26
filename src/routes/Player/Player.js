@@ -101,6 +101,7 @@ const Player = ({ urlParams, queryParams }) => {
     const yammboEmbedIsYouTube = !!yammboEmbedUrl && /(^|\.)youtube(-nocookie)?\.com$/.test((() => {
         try { return new URL(yammboEmbedUrl).hostname; } catch (e) { return ''; }
     })());
+    const yammboFreePlayback = yammboFree || yammboEmbedIsYouTube;
     const yammboPaywall = yamboPaywallText(i18n && i18n.language);
     const yammboEmbedNotice = yamboEmbedBlockedText(i18n && i18n.language);
     // Yammbo TV: la TV en vivo (canales yiptv:..., Worker /iptv/*) es solo Premium.
@@ -1001,7 +1002,7 @@ const Player = ({ urlParams, queryParams }) => {
             onMouseOver={onContainerMouseMove}
             onMouseLeave={onContainerMouseLeave}>
             {
-                yammboNoVideo && !yammboPremium && !yammboFree ?
+                yammboNoVideo && !yammboPremium && !yammboFreePlayback ?
                     <div className={classnames(styles['layer'], styles['paywall-layer'])}>
                         <div className={styles['paywall-title']}>{yammboPaywall.title}</div>
                         <div className={styles['paywall-sub']}>{yammboPaywall.sub}</div>
@@ -1040,7 +1041,7 @@ const Player = ({ urlParams, queryParams }) => {
                     />
             }
             {
-                yammboEmbedUrl && (yammboPremium || yammboFree) && yammboEmbedBlocked ?
+                yammboEmbedUrl && (yammboPremium || yammboFreePlayback) && yammboEmbedBlocked ?
                     <div className={classnames(styles['layer'], styles['embed-blocked-layer'])} role="alert">
                         <div className={styles['embed-blocked-title']}>{yammboEmbedNotice.title}</div>
                         <div className={styles['embed-blocked-sub']}>{yammboEmbedNotice.sub}</div>
@@ -1114,7 +1115,7 @@ const Player = ({ urlParams, queryParams }) => {
             {
                 // Con embed la barra va fija encima del iframe (styles: embed-nav-bar-layer):
                 // sin ella, en la app instalada del iPhone no había botón para volver.
-                !yammboNoVideo || (yammboEmbedUrl && (yammboPremium || yammboFree)) ?
+                !yammboNoVideo || (yammboEmbedUrl && (yammboPremium || yammboFreePlayback)) ?
                     <HorizontalNavBar
                         className={classnames(styles['layer'], styles['nav-bar-layer'], { [styles['embed-nav-bar-layer']]: !!yammboEmbedUrl })}
                         title={player.title !== null ? player.title : ''}
