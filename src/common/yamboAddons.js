@@ -9,7 +9,10 @@ const YAMBO_CATALOG_ID = 'com.yammbo.tv';
 // lo que el navegador puede reproducir). El catálogo lo ve todo el mundo;
 // reproducir un canal es solo Premium (LiveTv, ficha y reproductor).
 const YAMBO_IPTV_ID = 'com.yammbo.iptv';
-const YAMBO_MANAGED_IDS = [YAMBO_PREMIUM_ID, YAMBO_CATALOG_ID, YAMBO_IPTV_ID];
+// Fuentes gratis (YouTube oficial, Archive.org y servicios legales) servidas
+// por el mismo Worker que la TV en vivo en /extras/*.
+const YAMBO_EXTRAS_ID = 'com.yammbo.extras';
+const YAMBO_MANAGED_IDS = [YAMBO_PREMIUM_ID, YAMBO_CATALOG_ID, YAMBO_IPTV_ID, YAMBO_EXTRAS_ID];
 
 // Id del catálogo curado propio, tal y como lo declara nuestro manifest en
 // `addonCatalogs`. Se usa para quedarnos sólo con él en el selector.
@@ -32,6 +35,7 @@ module.exports = {
     YAMBO_PREMIUM_ID,
     YAMBO_CATALOG_ID,
     YAMBO_IPTV_ID,
+    YAMBO_EXTRAS_ID,
     YAMBO_CATALOG_SELECT_ID,
     YAMBO_MANAGED_IDS,
     yamboIsManagedAddon,

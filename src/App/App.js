@@ -35,7 +35,7 @@ const RouterWithProtectedRoutes = withCoreSuspender(withProtectedRoutes(Router))
 // "Compartir complemento" la enseñaba entera, con botones de Facebook, X y
 // Reddit. Ahora el backend devuelve /aio/{token}/manifest.json, distinta para
 // cada cuenta y revocable.
-const { YAMBO_PREMIUM_ID, YAMBO_CATALOG_ID, YAMBO_IPTV_ID } = require('stremio/common/yamboAddons');
+const { YAMBO_PREMIUM_ID, YAMBO_CATALOG_ID, YAMBO_IPTV_ID, YAMBO_EXTRAS_ID } = require('stremio/common/yamboAddons');
 // Instala el marcador de entradas del historial (botón atrás) desde el arranque.
 require('stremio/common/yamboHistory');
 
@@ -51,6 +51,7 @@ const YAMBO_AIO_ENABLED = true;
 
 const YAMBO_CATALOG_URL = (typeof window !== 'undefined' ? window.location.origin : '') + '/manifest.json';
 const YAMBO_IPTV_URL = (typeof window !== 'undefined' ? window.location.origin : '') + '/iptv/manifest.json';
+const YAMBO_EXTRAS_URL = (typeof window !== 'undefined' ? window.location.origin : '') + '/extras/manifest.json';
 // Instalaciones de antes del proxy: llevaban la URL del proveedor dentro.
 const YAMBO_LEGACY_PREMIUM = /aiostreams/i;
 // Cinemeta muestra catálogos de TMDB (tt) que en la web no tienen fuentes de
@@ -186,14 +187,23 @@ function yamboApplyAddonPolicy(core, addons, premiumOverride) {
     // respuesta.
     const catalogAddon = addons.find((a) => a && a.manifest && a.manifest.id === YAMBO_CATALOG_ID);
     const iptvAddon = addons.find((a) => a && a.manifest && a.manifest.id === YAMBO_IPTV_ID);
+    const extrasAddon = addons.find((a) => a && a.manifest && a.manifest.id === YAMBO_EXTRAS_ID);
     let catalogReady = Promise.resolve();
     if (!catalogAddon) {
         catalogReady = yamboInstallFromUrl(core, YAMBO_CATALOG_URL);
     } else {
         yamboRefreshManagedAddon(core, catalogAddon, YAMBO_CATALOG_URL);
     }
+    // Fuentes gratis después del catálogo y antes de la TV: las filas quedan
+    // juntas y la TV en vivo no se come el final del inicio.
+    let extrasReady = catalogReady;
+    if (!extrasAddon) {
+        extrasReady = catalogReady.then(() => yamboInstallFromUrl(core, YAMBO_EXTRAS_URL));
+    } else {
+        yamboRefreshManagedAddon(core, extrasAddon, YAMBO_EXTRAS_URL);
+    }
     if (!iptvAddon) {
-        catalogReady.then(() => yamboInstallFromUrl(core, YAMBO_IPTV_URL));
+        extrasReady.then(() => yamboInstallFromUrl(core, YAMBO_IPTV_URL));
     } else {
         yamboRefreshManagedAddon(core, iptvAddon, YAMBO_IPTV_URL);
     }

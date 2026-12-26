@@ -32,7 +32,7 @@ const Video = require('./Video');
 const { default: Indicator } = require('./Indicator/Indicator');
 
 // Yammbo TV: hosters cuyas páginas embed devuelve el backend (ComxService::streams).
-const YAMMBO_EMBED_HOSTS = ['api.moviemaster.lat'];
+const YAMMBO_EMBED_HOSTS = ['api.moviemaster.lat', 'www.youtube-nocookie.com', 'www.youtube.com'];
 // CDNs de los que tira el embed de MovieMaster. Si el navegador no puede
 // alcanzarlos (TLS bloqueado por el ISP/wifi), el iframe carga pero no reproduce.
 const YAMMBO_EMBED_PROBE_CDNS = ['https://latgw.fun/', 'https://stream.andromedans.live/'];
@@ -74,8 +74,10 @@ const Player = ({ urlParams, queryParams }) => {
     // devuelve el backend (ComxService::streams): la url sale del enlace
     // #/player/<stream>, así que sin esta lista cualquiera podía montar su página
     // (o un javascript:) a pantalla completa bajo yammbo.tv.
+    const yammboSelectedStream = player && player.selected ? player.selected.stream : null;
+    const yammboFree = !!(yammboSelectedStream && yammboSelectedStream.behaviorHints && yammboSelectedStream.behaviorHints.yammboFree === true);
     const yammboEmbedUrl = (() => {
-        const stream = player && player.selected ? player.selected.stream : null;
+        const stream = yammboSelectedStream;
         if (!stream) {
             return null;
         }
@@ -96,6 +98,9 @@ const Player = ({ urlParams, queryParams }) => {
         }
     })();
     const yammboPremium = !!(yamboUser && yamboUser.subscription_active);
+    const yammboEmbedIsYouTube = !!yammboEmbedUrl && /(^|\.)youtube(-nocookie)?\.com$/.test((() => {
+        try { return new URL(yammboEmbedUrl).hostname; } catch (e) { return ''; }
+    })());
     const yammboPaywall = yamboPaywallText(i18n && i18n.language);
     const yammboEmbedNotice = yamboEmbedBlockedText(i18n && i18n.language);
     // Yammbo TV: la TV en vivo (canales yiptv:..., Worker /iptv/*) es solo Premium.
@@ -152,14 +157,14 @@ const Player = ({ urlParams, queryParams }) => {
             return undefined;
         }
         let cancelled = false;
-        const probes = [yammboEmbedUrl].concat(YAMMBO_EMBED_PROBE_CDNS);
+        const probes = yammboEmbedIsYouTube ? [yammboEmbedUrl] : [yammboEmbedUrl].concat(YAMMBO_EMBED_PROBE_CDNS);
         Promise.all(probes.map(yammboProbeUrl)).then((results) => {
             if (cancelled) {
                 return;
             }
             const playerOk = !!results[0];
             const anyContentCdnOk = results.slice(1).some(Boolean);
-            const blocked = !playerOk || !anyContentCdnOk;
+            const blocked = yammboEmbedIsYouTube ? !playerOk : (!playerOk || !anyContentCdnOk);
             // Si el reproductor ya mando mm:time, estaba reproduciendo de verdad.
             setYammboEmbedBlocked(blocked && !yammboEmbedPlayingRef.current);
             if (blocked && !yammboEmbedPlayingRef.current && yammboEmbedReportedRef.current !== yammboEmbedUrl) {
@@ -170,7 +175,7 @@ const Player = ({ urlParams, queryParams }) => {
         return () => {
             cancelled = true;
         };
-    }, [yammboEmbedUrl, yammboPremium, yammboEmbedProbeTick]);
+    }, [yammboEmbedUrl, yammboPremium, yammboEmbedProbeTick, yammboEmbedIsYouTube]);
     // Eventos documentados del reproductor MovieMaster: mm:time (una vez por
     // segundo mientras reproduce de verdad) y mm:ended. Solo contamos la sesion
     // como reproduciendo cuando llega mm:time, no solo por cargar el iframe.
@@ -996,7 +1001,7 @@ const Player = ({ urlParams, queryParams }) => {
             onMouseOver={onContainerMouseMove}
             onMouseLeave={onContainerMouseLeave}>
             {
-                yammboNoVideo && !yammboPremium ?
+                yammboNoVideo && !yammboPremium && !yammboFree ?
                     <div className={classnames(styles['layer'], styles['paywall-layer'])}>
                         <div className={styles['paywall-title']}>{yammboPaywall.title}</div>
                         <div className={styles['paywall-sub']}>{yammboPaywall.sub}</div>
@@ -1020,7 +1025,8 @@ const Player = ({ urlParams, queryParams }) => {
                         ref={yammboEmbedFrameRef}
                         className={classnames(styles['layer'], styles['embed-layer'])}
                         src={yammboEmbedUrl}
-                        sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+                        onLoad={yammboEmbedIsYouTube ? () => setYammboEmbedPlaying(true) : undefined}
+                        sandbox={yammboEmbedIsYouTube ? 'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox' : 'allow-scripts allow-same-origin allow-forms allow-presentation'}
                         allowFullScreen
                         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
                     />
@@ -1034,7 +1040,7 @@ const Player = ({ urlParams, queryParams }) => {
                     />
             }
             {
-                yammboEmbedUrl && yammboPremium && yammboEmbedBlocked ?
+                yammboEmbedUrl && (yammboPremium || yammboFree) && yammboEmbedBlocked ?
                     <div className={classnames(styles['layer'], styles['embed-blocked-layer'])} role="alert">
                         <div className={styles['embed-blocked-title']}>{yammboEmbedNotice.title}</div>
                         <div className={styles['embed-blocked-sub']}>{yammboEmbedNotice.sub}</div>
@@ -1108,7 +1114,7 @@ const Player = ({ urlParams, queryParams }) => {
             {
                 // Con embed la barra va fija encima del iframe (styles: embed-nav-bar-layer):
                 // sin ella, en la app instalada del iPhone no había botón para volver.
-                !yammboNoVideo || (yammboEmbedUrl && yammboPremium) ?
+                !yammboNoVideo || (yammboEmbedUrl && (yammboPremium || yammboFree)) ?
                     <HorizontalNavBar
                         className={classnames(styles['layer'], styles['nav-bar-layer'], { [styles['embed-nav-bar-layer']]: !!yammboEmbedUrl })}
                         title={player.title !== null ? player.title : ''}
