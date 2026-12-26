@@ -104,8 +104,8 @@ const Player = ({ urlParams, queryParams }) => {
     })());
     const yammboFreePlayback = yammboFree || yammboEmbedIsYouTube;
     const yammboPaywall = yamboPaywallText(i18n && i18n.language);
-    // El reproductor externo falla a veces: si el título tiene versión propia, la
-    // barra de arriba lleva a ella.
+    // El reproductor externo falla a veces: si la serie tiene versión propia se abre
+    // esa; si se pidió la general, la barra de arriba lleva a la propia.
     const yamboOfficial = useYamboOfficial(urlParams.type, urlParams.id);
     const yamboOfficialHref = yammboPremium && yammboEmbedUrl && !yammboEmbedIsYouTube && yamboOfficial ? yamboOfficial.official || null : null;
     const yammboEmbedNotice = yamboEmbedBlockedText(i18n && i18n.language);
@@ -123,6 +123,7 @@ const Player = ({ urlParams, queryParams }) => {
     const statistics = useStatistics(player, streamingServer);
     const video = useVideo();
     const routeFocused = useRouteFocused();
+    useYamboOfficial.useOpenOfficial(yamboOfficial, urlParams.id, routeFocused && !!yammboEmbedUrl && !yammboEmbedIsYouTube);
     const platform = usePlatform();
     const toast = useToast();
 

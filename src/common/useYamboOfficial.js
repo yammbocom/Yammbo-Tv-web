@@ -4,6 +4,7 @@
 // del catálogo (comx:<tmdb>) antes que el de IMDb.
 
 const { useState, useEffect, useMemo } = require('react');
+const { replaceHash } = require('./yamboHistory');
 
 const URL_TITLES = '/extras/official.json';
 
@@ -16,20 +17,33 @@ const TEXTS = {
 
 let titles = null;
 let fetching = null;
-// Series que se han pedido ver en la ficha general: ahí no se vuelve a redirigir
-// en esta pestaña (sessionStorage aguanta la recarga).
-const GENERAL_KEY = 'yamboGeneralTitles';
-const generalChosen = new Set();
-try {
-    JSON.parse(window.sessionStorage.getItem(GENERAL_KEY) || '[]').forEach((id) => generalChosen.add(id));
-} catch (_) { /* sin sessionStorage */ }
+// Título que se ha pedido ver en la ficha general con el enlace: ahí no se salta a
+// la nuestra. Vale mientras se siga en ese título (ficha, capítulo y reproductor);
+// sessionStorage aguanta la recarga.
+const GENERAL_KEY = 'yamboGeneralTitle';
+let generalChosen = null;
 
 const chooseGeneral = (id) => {
-    generalChosen.add(id);
+    generalChosen = id;
     try {
-        window.sessionStorage.setItem(GENERAL_KEY, JSON.stringify([...generalChosen]));
+        if (id === null) window.sessionStorage.removeItem(GENERAL_KEY);
+        else window.sessionStorage.setItem(GENERAL_KEY, id);
     } catch (_) { /* sin sessionStorage */ }
 };
+
+const forgetGeneralElsewhere = () => {
+    if (generalChosen === null) return;
+    const ids = window.location.hash.split(/[/?]/).map((part) => {
+        try { return decodeURIComponent(part); } catch (_) { return part; }
+    });
+    if (!ids.includes(generalChosen)) chooseGeneral(null);
+};
+
+try {
+    generalChosen = window.sessionStorage.getItem(GENERAL_KEY);
+} catch (_) { /* sin sessionStorage */ }
+forgetGeneralElsewhere();
+window.addEventListener('hashchange', forgetGeneralElsewhere);
 
 const loadTitles = () => {
     if (titles) return Promise.resolve(titles);
@@ -88,11 +102,21 @@ const useYamboOfficial = (type, id) => {
     }, [table, type, id, generalId, fuller]);
 };
 
+// Abre nuestra ficha en lugar de la general, se llegue como se llegue (búsqueda,
+// Seguir viendo, un enlace a un capítulo), salvo que se haya pedido la general.
+const useOpenOfficial = (yamboOfficial, id, active) => {
+    useEffect(() => {
+        if (active && yamboOfficial && yamboOfficial.fromStart && generalChosen !== id) {
+            replaceHash(yamboOfficial.official);
+        }
+    }, [active, yamboOfficial, id]);
+};
+
 const yamboOfficialText = (language) => {
     return TEXTS[String(language || 'en').split('-')[0].toLowerCase()] || TEXTS.en;
 };
 
 module.exports = useYamboOfficial;
-module.exports.generalChosen = generalChosen;
+module.exports.useOpenOfficial = useOpenOfficial;
 module.exports.chooseGeneral = chooseGeneral;
 module.exports.yamboOfficialText = yamboOfficialText;
