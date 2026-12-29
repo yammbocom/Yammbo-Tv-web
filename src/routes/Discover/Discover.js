@@ -5,9 +5,10 @@ const { useTranslation } = require('react-i18next');
 const PropTypes = require('prop-types');
 const classnames = require('classnames');
 const { default: Icon } = require('@stremio/stremio-icons/react');
-const { useServices } = require('stremio/services');
+const { useRouteFocused } = require('stremio-router');
 const { CONSTANTS, useBinaryState, useOnScrollToBottom, withCoreSuspender } = require('stremio/common');
 const { AddonDetailsModal, Button, DelayedRenderer, Image, MainNavBars, MetaItem, MetaPreview, ModalDialog, MultiselectMenu } = require('stremio/components');
+const { useYamboInLibrary } = require('stremio/common/useYamboLibrary');
 const { replaceHash } = require('stremio/common/yamboHistory');
 const useDiscover = require('./useDiscover');
 const useSelectableInputs = require('./useSelectableInputs');
@@ -20,7 +21,6 @@ const APP_MANAGED_ADDONS = typeof window !== 'undefined' ? ['/manifest.json', '/
 
 const Discover = ({ urlParams, queryParams }) => {
     const { t } = useTranslation();
-    const { core } = useServices();
     const [discover, loadNextPage] = useDiscover(urlParams, queryParams);
     const [selectInputs, hasNextPage] = useSelectableInputs(discover);
     const [inputsModalOpen, openInputsModal, closeInputsModal] = useBinaryState(false);
@@ -67,32 +67,7 @@ const Discover = ({ urlParams, queryParams }) => {
             :
             null;
     }, [discover.catalog, selectedMetaItemIndex]);
-    const addToLibrary = React.useCallback(() => {
-        if (selectedMetaItem === null) {
-            return;
-        }
-
-        core.transport.dispatch({
-            action: 'Ctx',
-            args: {
-                action: 'AddToLibrary',
-                args: selectedMetaItem
-            }
-        });
-    }, [selectedMetaItem]);
-    const removeFromLibrary = React.useCallback(() => {
-        if (selectedMetaItem === null) {
-            return;
-        }
-
-        core.transport.dispatch({
-            action: 'Ctx',
-            args: {
-                action: 'RemoveFromLibrary',
-                args: selectedMetaItem.id
-            }
-        });
-    }, [selectedMetaItem]);
+    const [inLibrary, toggleInLibrary] = useYamboInLibrary(selectedMetaItem, useRouteFocused());
     const metaItemsOnFocusCapture = React.useCallback((event) => {
         if (event.target.dataset.index !== null && !isNaN(event.target.dataset.index)) {
             setSelectedMetaItemIndex(parseInt(event.target.dataset.index, 10));
@@ -199,8 +174,8 @@ const Discover = ({ urlParams, queryParams }) => {
                             links={selectedMetaItem.links}
                             deepLinks={selectedMetaItem.deepLinks}
                             trailerStreams={selectedMetaItem.trailerStreams}
-                            inLibrary={selectedMetaItem.inLibrary}
-                            toggleInLibrary={selectedMetaItem.inLibrary ? removeFromLibrary : addToLibrary}
+                            inLibrary={inLibrary}
+                            toggleInLibrary={toggleInLibrary}
                             metaId={selectedMetaItem.id}
                             like={selectedMetaItem.like}
                         />

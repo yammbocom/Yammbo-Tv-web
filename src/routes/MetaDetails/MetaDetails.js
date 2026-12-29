@@ -9,6 +9,7 @@ const { useRouteFocused } = require('stremio-router');
 const { withCoreSuspender } = require('stremio/common');
 const yamboTelemetry = require('stremio/common/yamboTelemetry');
 const useYamboOfficial = require('stremio/common/useYamboOfficial');
+const { useYamboInLibrary } = require('stremio/common/useYamboLibrary');
 const { Button, VerticalNavBar, HorizontalNavBar, DelayedRenderer, Image, MetaPreview, ModalDialog } = require('stremio/components');
 const StreamsList = require('./StreamsList');
 const VideosList = require('./VideosList');
@@ -61,134 +62,21 @@ const MetaDetails = ({ urlParams, queryParams }) => {
             <Button className={styles['general-link']} href={yamboOfficial.general} onClick={() => useYamboOfficial.chooseGeneral(yamboOfficial.generalId)}>
                 {yamboOfficialText.general}
             </Button>;
-    // Yammbo TV: cuando window.YAMBO_USER presente (o detectable via session),
-    // usar nuestro backend Laravel (/api/app-tv/library/toggle) en vez del Stremio Core dispatch.
-    const [yamboInLibrary, setYamboInLibrary] = React.useState(null);
-
-    const yamboGetUserId = React.useCallback(() => {
-        if (typeof window === 'undefined') return Promise.resolve(0);
-        var u = window.YAMBO_USER;
-        if (u && u.id) return Promise.resolve(u.id);
-        return fetch('/api/app-tv/whoami', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
-            .then(function (r) { return r.json(); })
-            .then(function (d) {
-                if (d && d.user && d.user.id) {
-                    window.YAMBO_USER = d.user;
-                    return d.user.id;
-                }
-                return 0;
-            })
-            .catch(function () { return 0; });
-    }, []);
-
-    const yamboPostToggle = React.useCallback((userId) => {
-        const meta = metaDetails.metaItem.content.content;
-        return fetch('/api/app-tv/library/toggle', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                user_id: userId,
-                meta_id: meta.id,
-                meta_type: meta.type === 'movie' ? 'movie' : (meta.type === 'series' ? 'series' : 'channel'),
-                meta_name: meta.name || '',
-                meta_poster: meta.poster || null,
-                meta_background: meta.background || null,
-                meta_year: meta.year ? String(meta.year) : null,
-                meta_rating: meta.imdbRating ? parseFloat(meta.imdbRating) : null,
-                meta_runtime: meta.runtime ? parseInt(meta.runtime, 10) : null,
-                meta_genres: Array.isArray(meta.genres) ? meta.genres : null
-            })
-        }).then(function (r) { return r.json(); });
-    }, [metaDetails]);
-
-    // Sync yamboInLibrary state al montar y cuando cambia el meta
-    React.useEffect(function () {
-        if (metaDetails.metaItem === null || metaDetails.metaItem.content.type !== 'Ready') return;
-        var meta = metaDetails.metaItem.content.content;
-        var metaType = meta.type === 'movie' ? 'movie' : (meta.type === 'series' ? 'series' : 'channel');
-        var metaId = meta.id;
-        var cancelled = false;
-        yamboGetUserId().then(function (userId) {
-            if (cancelled || !userId) { if (!cancelled) setYamboInLibrary(null); return; }
-            fetch('/api/app-tv/library/status?user_id=' + userId
-                + '&meta_id=' + encodeURIComponent(metaId)
-                + '&meta_type=' + encodeURIComponent(metaType), {
-                credentials: 'same-origin',
-                headers: { 'Accept': 'application/json' }
-            }).then(function (r) { return r.json(); })
-              .then(function (d) { if (!cancelled) setYamboInLibrary(!!(d && d.in_library)); })
-              .catch(function () {});
-        });
-        return function () { cancelled = true; };
-    }, [metaDetails.metaItem, yamboGetUserId]);
-
-    // Yammbo TV: telemetría, una ficha vista por título (no por cada recarga del meta).
-    const yamboViewedMetaId = metaDetails.metaItem !== null && metaDetails.metaItem.content.type === 'Ready' ?
-        metaDetails.metaItem.content.content.id
+    const yamboMeta = metaDetails.metaItem !== null && metaDetails.metaItem.content.type === 'Ready' ?
+        metaDetails.metaItem.content.content
         :
         null;
+    const [inLibrary, toggleInLibrary] = useYamboInLibrary(yamboMeta, routeFocused);
+
+    // Yammbo TV: telemetría, una ficha vista por título (no por cada recarga del meta).
+    const yamboViewedMetaId = yamboMeta !== null ? yamboMeta.id : null;
     React.useEffect(function () {
         if (yamboViewedMetaId === null) return;
-        const meta = metaDetails.metaItem.content.content;
         yamboTelemetry.track('view_meta', {
-            content: { id: meta.id, title: meta.name || null, kind: yamboTelemetry.kindFromType(meta.type) }
+            content: { id: yamboMeta.id, title: yamboMeta.name || null, kind: yamboTelemetry.kindFromType(yamboMeta.type) }
         });
     }, [yamboViewedMetaId]);
 
-    const yamboToggle = React.useCallback(() => {
-        if (metaDetails.metaItem === null || metaDetails.metaItem.content.type !== 'Ready') return false;
-        // Optimistic flip based on current known state
-        var prev = yamboInLibrary;
-        if (prev !== null) setYamboInLibrary(!prev);
-        yamboGetUserId().then(function (userId) {
-            if (!userId) {
-                if (prev !== null) setYamboInLibrary(prev); // rollback — sin usuario
-                return;
-            }
-            yamboPostToggle(userId)
-                .then(function (d) {
-                    if (d && d.action === 'added') setYamboInLibrary(true);
-                    else if (d && d.action === 'removed') setYamboInLibrary(false);
-                })
-                .catch(function (e) {
-                    console.error('Yambo library toggle failed', e);
-                    if (prev !== null) setYamboInLibrary(prev);
-                });
-        });
-        return true; // prevent Stremio Core fallback
-    }, [metaDetails, yamboInLibrary, yamboGetUserId, yamboPostToggle]);
-
-    const addToLibrary = React.useCallback(() => {
-        if (metaDetails.metaItem === null || metaDetails.metaItem.content.type !== 'Ready') {
-            return;
-        }
-
-        if (yamboToggle()) return;
-
-        core.transport.dispatch({
-            action: 'Ctx',
-            args: {
-                action: 'AddToLibrary',
-                args: metaDetails.metaItem.content.content
-            }
-        });
-    }, [metaDetails, yamboToggle]);
-    const removeFromLibrary = React.useCallback(() => {
-        if (metaDetails.metaItem === null || metaDetails.metaItem.content.type !== 'Ready') {
-            return;
-        }
-
-        if (yamboToggle()) return;
-
-        core.transport.dispatch({
-            action: 'Ctx',
-            args: {
-                action: 'RemoveFromLibrary',
-                args: metaDetails.metaItem.content.content.id
-            }
-        });
-    }, [metaDetails, yamboToggle]);
     const toggleNotifications = React.useCallback(() => {
         if (metaDetails.libraryItem) {
             core.transport.dispatch({
@@ -295,8 +183,8 @@ const MetaDetails = ({ urlParams, queryParams }) => {
                                             }
                                             links={metaDetails.metaItem.content.content.links}
                                             trailerStreams={metaDetails.metaItem.content.content.trailerStreams}
-                                            inLibrary={yamboInLibrary !== null ? yamboInLibrary : metaDetails.metaItem.content.content.inLibrary}
-                                            toggleInLibrary={(yamboInLibrary !== null ? yamboInLibrary : metaDetails.metaItem.content.content.inLibrary) ? removeFromLibrary : addToLibrary}
+                                            inLibrary={inLibrary}
+                                            toggleInLibrary={toggleInLibrary}
                                             metaId={metaDetails.metaItem.content.content.id}
                                             ratingInfo={metaDetails.ratingInfo}
                                         />

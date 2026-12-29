@@ -28,6 +28,7 @@ const { default: SideDrawer } = require('./SideDrawer');
 const usePlayer = require('./usePlayer');
 const useStatistics = require('./useStatistics');
 const useVideo = require('./useVideo');
+const useYamboWatching = require('./useYamboWatching');
 const styles = require('./styles');
 const Video = require('./Video');
 const { default: Indicator } = require('./Indicator/Indicator');
@@ -183,6 +184,33 @@ const Player = ({ urlParams, queryParams }) => {
             cancelled = true;
         };
     }, [yammboEmbedUrl, yammboPremium, yammboEmbedProbeTick, yammboEmbedIsYouTube]);
+    const [yammboEmbedLoads, setYammboEmbedLoads] = React.useState(0);
+    const yamboWatching = useYamboWatching({
+        urlParams,
+        meta: yamboMeta,
+        streamVideoId: player.selected?.streamRequest?.path?.id ?? null,
+        enabled: !yammboLiveLocked && !player.selected?.stream?.ytId,
+        video,
+        embedUrl: yammboEmbedUrl,
+        embedIsYouTube: yammboEmbedIsYouTube,
+        embedFrameRef: yammboEmbedFrameRef,
+        embedLoads: yammboEmbedLoads,
+        attempt: yammboEmbedProbeTick,
+    });
+    // Solo YouTube admite empezar en un segundo concreto.
+    const yammboEmbedSrc = React.useMemo(() => {
+        if (!yammboEmbedUrl || !yammboEmbedIsYouTube) {
+            return yammboEmbedUrl;
+        }
+        if (!yamboWatching.ready) {
+            return null;
+        }
+        const url = new URL(yammboEmbedUrl);
+        if (yamboWatching.resume > 0) {
+            url.searchParams.set('start', yamboWatching.resume);
+        }
+        return url.href;
+    }, [yammboEmbedUrl, yammboEmbedIsYouTube, yamboWatching.ready, yamboWatching.resume]);
     // Eventos documentados del reproductor MovieMaster: mm:time (una vez por
     // segundo mientras reproduce de verdad) y mm:ended. Solo contamos la sesion
     // como reproduciendo cuando llega mm:time, no solo por cargar el iframe.
@@ -201,12 +229,14 @@ const Player = ({ urlParams, queryParams }) => {
                 return;
             }
             if (event.data === 'mm:ended') {
+                yamboWatching.ended();
                 yammboEmbedPlayingRef.current = false;
                 setYammboEmbedPlaying(false);
                 return;
             }
             const data = event.data;
             if (data && data.type === 'mm:time' && typeof data.currentTime === 'number' && data.currentTime > 0) {
+                yamboWatching.report(data.currentTime, 0);
                 yammboEmbedPlayingRef.current = true;
                 setYammboEmbedPlaying(true);
                 setYammboEmbedBlocked(false);
@@ -325,6 +355,7 @@ const Player = ({ urlParams, queryParams }) => {
         }
 
         yamboTelemetry.playEnd('ended');
+        yamboWatching.ended();
         ended();
         if (window.playerNextVideo !== null) {
             nextVideo();
@@ -580,7 +611,7 @@ const Player = ({ urlParams, queryParams }) => {
         setError(null);
         video.unload();
 
-        if (!yammboNoVideo && player.selected && player.stream?.type === 'Ready' && streamingServer.settings?.type !== 'Loading') {
+        if (!yammboNoVideo && yamboWatching.ready && player.selected && player.stream?.type === 'Ready' && streamingServer.settings?.type !== 'Loading') {
             video.load({
                 stream: {
                     ...player.stream.content,
@@ -593,13 +624,7 @@ const Player = ({ urlParams, queryParams }) => {
                         []
                 },
                 autoplay: true,
-                time: player.libraryItem !== null &&
-                    player.selected.streamRequest !== null &&
-                    player.selected.streamRequest.path !== null &&
-                    player.libraryItem.state.video_id === player.selected.streamRequest.path.id ?
-                    player.libraryItem.state.timeOffset
-                    :
-                    0,
+                time: yamboWatching.startAt() * 1000,
                 forceTranscoding: forceTranscoding || casting,
                 maxAudioChannels: settings.surroundSound ? 32 : 2,
                 hardwareDecoding: settings.hardwareDecoding,
@@ -619,7 +644,7 @@ const Player = ({ urlParams, queryParams }) => {
                 shellTransport: services.shell.active ? services.shell.transport : null,
             });
         }
-    }, [streamingServer.baseUrl, player.selected, player.stream, forceTranscoding, casting, yammboNoVideo]);
+    }, [streamingServer.baseUrl, player.selected, player.stream, forceTranscoding, casting, yammboNoVideo, yamboWatching.ready]);
     React.useEffect(() => {
         if (video.state.stream !== null) {
             const tracks = player.subtitles.map((subtitles) => ({
@@ -1026,13 +1051,13 @@ const Player = ({ urlParams, queryParams }) => {
                     // del hoster abría la web del anunciante en otra pestaña.
                     // moviemaster reproduce igual sin ellos (todos sus
                     // servidores son HLS directo, sin iframes de terceros).
-                    yammboPremium &&
+                    yammboPremium && yammboEmbedSrc &&
                     <iframe
                         key={`${yammboEmbedUrl}|${yammboEmbedProbeTick}`}
                         ref={yammboEmbedFrameRef}
                         className={classnames(styles['layer'], styles['embed-layer'])}
-                        src={yammboEmbedUrl}
-                        onLoad={yammboEmbedIsYouTube ? () => setYammboEmbedPlaying(true) : undefined}
+                        src={yammboEmbedSrc}
+                        onLoad={yammboEmbedIsYouTube ? () => { setYammboEmbedPlaying(true); setYammboEmbedLoads((loads) => loads + 1); } : undefined}
                         sandbox={yammboEmbedIsYouTube ? 'allow-scripts allow-same-origin allow-forms allow-presentation allow-popups allow-popups-to-escape-sandbox' : 'allow-scripts allow-same-origin allow-forms allow-presentation'}
                         allowFullScreen
                         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"

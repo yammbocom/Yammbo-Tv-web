@@ -13,7 +13,7 @@ const useBinaryState = require('stremio/common/useBinaryState');
 const { ICON_FOR_TYPE } = require('stremio/common/CONSTANTS');
 const styles = require('./styles');
 
-const MetaItem = React.memo(({ className, type, name, poster, posterShape, posterChangeCursor, progress, newVideos, options, deepLinks, dataset, optionOnSelect, onDismissClick, dismissTitle, onPlayClick, watched, ...props }) => {
+const MetaItem = React.memo(({ className, type, name, poster, posterShape, posterChangeCursor, label, progress, newVideos, options, deepLinks, dataset, optionOnSelect, onDismissClick, dismissTitle, onPlayClick, watched, ...props }) => {
     const { t } = useTranslation();
     const [menuOpen, onMenuOpen, onMenuClose] = useBinaryState(false);
     const href = React.useMemo(() => {
@@ -131,6 +131,12 @@ const MetaItem = React.memo(({ className, type, name, poster, posterShape, poste
                         null
                 }
                 {
+                    label ?
+                        <div className={styles['corner-label']}>{label}</div>
+                        :
+                        null
+                }
+                {
                     newVideos > 0 ?
                         <div className={styles['new-videos']}>
                             <div className={styles['layer']} />
@@ -184,6 +190,7 @@ MetaItem.propTypes = {
     poster: PropTypes.string,
     posterShape: PropTypes.oneOf(['poster', 'landscape', 'square']),
     posterChangeCursor: PropTypes.bool,
+    label: PropTypes.string,
     progress: PropTypes.number,
     newVideos: PropTypes.number,
     options: PropTypes.array,

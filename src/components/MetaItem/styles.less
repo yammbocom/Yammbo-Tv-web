@@ -275,6 +275,8 @@
             height: 0.45rem;
             border-radius: 0.45rem;
             overflow: hidden;
+            // Yammbo TV: que se vea también sobre un cartel blanco.
+            background-color: rgba(0, 0, 0, 0.6);
 
             .progress-bar {
                 position: relative;
@@ -291,6 +293,22 @@
                 background-color: var(--primary-foreground-color);
                 opacity: 0.3;
             }
+        }
+
+        // Yammbo TV: capítulo por el que va, en «Continuar viendo».
+        .corner-label {
+            z-index: -1;
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            padding: 0.2rem 0.45rem;
+            border-radius: 0.3rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            line-height: 1.2;
+            white-space: nowrap;
+            color: #fff;
+            background-color: rgba(0, 0, 0, 0.75);
         }
 
         .new-videos {

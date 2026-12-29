@@ -3,6 +3,7 @@
 const Account = require('./Account');
 const Addons = require('./Addons');
 const Board = require('./Board');
+const ContinueWatching = require('./ContinueWatching');
 const Discover = require('./Discover');
 const Library = require('./Library');
 const LiveTv = require('./LiveTv');
@@ -18,6 +19,7 @@ module.exports = {
     Account,
     Addons,
     Board,
+    ContinueWatching,
     Discover,
     Library,
     LiveTv,

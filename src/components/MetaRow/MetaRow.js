@@ -12,7 +12,7 @@ const MetaRowPlaceholder = require('./MetaRowPlaceholder');
 const MetaRowScroller = require('./MetaRowScroller');
 const styles = require('./styles');
 
-const MetaRow = ({ className, title, catalog, message, itemComponent, notifications, scrollable }) => {
+const MetaRow = ({ className, title, catalog, message, itemComponent, itemKey, limit, notifications, scrollable }) => {
     const t = useTranslate();
 
     const catalogTitle = React.useMemo(() => {
@@ -28,10 +28,10 @@ const MetaRow = ({ className, title, catalog, message, itemComponent, notificati
     }, [catalog]);
 
     const itemElements = ReactIs.isValidElementType(itemComponent) && Array.isArray(items) ?
-        items.slice(0, CONSTANTS.CATALOG_PREVIEW_SIZE).map((item, index) => {
+        items.slice(0, limit ?? CONSTANTS.CATALOG_PREVIEW_SIZE).map((item, index) => {
             return React.createElement(itemComponent, {
                 ...item,
-                key: index,
+                key: itemKey ? itemKey(item) : index,
                 className: classnames(styles['meta-item'], styles['poster-shape-poster'], styles[`poster-shape-${item.posterShape}`]),
                 notifications,
             });
@@ -109,6 +109,8 @@ MetaRow.propTypes = {
         }),
     }),
     itemComponent: PropTypes.elementType,
+    itemKey: PropTypes.func,
+    limit: PropTypes.number,
     notifications: PropTypes.object,
     scrollable: PropTypes.bool,
 };

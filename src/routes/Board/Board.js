@@ -5,24 +5,25 @@ const classnames = require('classnames');
 const debounce = require('lodash.debounce');
 const useTranslate = require('stremio/common/useTranslate');
 const yamboIsIOS = require('stremio/common/yamboIsIOS');
-const { useStreamingServer, useNotifications, withCoreSuspender, getVisibleChildrenRange, useProfile } = require('stremio/common');
-const { ContinueWatchingItem, MainNavBars, MetaItem, MetaRow } = require('stremio/components');
+const { useStreamingServer, withCoreSuspender, getVisibleChildrenRange, useProfile } = require('stremio/common');
+const { useYamboWatching } = require('stremio/common/yamboWatching');
+const { MainNavBars, MetaItem, MetaRow } = require('stremio/components');
 const useBoard = require('./useBoard');
-const useContinueWatchingPreview = require('./useContinueWatchingPreview');
+const YamboWatchingRow = require('./YamboWatchingRow');
 const styles = require('./styles');
 const { default: StreamingServerWarning } = require('./StreamingServerWarning');
 
 const THRESHOLD = 5;
 const { YAMBO_IPTV_ID } = require('stremio/common/yamboAddons');
 
+const hasItems = (state) => state.items.length > 0;
+
 const Board = () => {
     const t = useTranslate();
     const streamingServer = useStreamingServer();
-    const continueWatchingPreview = useContinueWatchingPreview();
     const [board, loadBoardRows] = useBoard();
-    const notifications = useNotifications();
     const profile = useProfile();
-    const boardCatalogsOffset = continueWatchingPreview.items.length > 0 ? 1 : 0;
+    const boardCatalogsOffset = useYamboWatching(hasItems) ? 1 : 0;
     const scrollContainerRef = React.useRef();
     // Yammbo TV: las filas de canales no se pintan (tienen su sección, #/tv). El
     // rango visible se cuenta en filas pintadas y hay que traducirlo a índices de
@@ -73,19 +74,7 @@ const Board = () => {
                 Christmas addon") from api.strem.io; our users never need them. */}
             <MainNavBars className={styles['board-content-container']} route={'board'}>
                 <div ref={scrollContainerRef} className={classnames(styles['board-content'], { [styles['with-warning']]: showStreamingServerWarning })} onScroll={onScroll}>
-                    {
-                        continueWatchingPreview.items.length > 0 ?
-                            <MetaRow
-                                className={classnames(styles['board-row'], styles['continue-watching-row'], 'animation-fade-in')}
-                                title={t.string('BOARD_CONTINUE_WATCHING')}
-                                catalog={continueWatchingPreview}
-                                itemComponent={ContinueWatchingItem}
-                                scrollable={true}
-                                notifications={notifications}
-                            />
-                            :
-                            null
-                    }
+                    <YamboWatchingRow className={classnames(styles['board-row'], styles['continue-watching-row'], 'animation-fade-in')} />
                     {board.catalogs.map((catalog, index) => {
                         // Yammbo TV: los canales en vivo tienen su propia sección (#/tv).
                         if (catalog.addon?.manifest?.id === YAMBO_IPTV_ID) {

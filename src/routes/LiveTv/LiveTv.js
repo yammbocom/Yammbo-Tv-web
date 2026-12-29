@@ -14,7 +14,7 @@ const { default: Icon } = require('@stremio/stremio-icons/react');
 const { MainNavBars, MetaItem } = require('stremio/components');
 const { useYamboUser } = require('stremio/common');
 const { yamboPaywallText } = require('stremio/common/yamboPaywall');
-const { buildLiveChannelPlayerHash } = require('stremio/routes/Player/SideDrawer/liveChannelLink');
+const { iptvBase, fetchJson, detailHref, openChannel } = require('stremio/common/yamboOpenChannel');
 const styles = require('./styles');
 
 const PAGE_SIZE = 100;
@@ -31,8 +31,6 @@ const T = {
     fr: { title: 'TV en direct', search: 'Rechercher une chaîne', allCountries: 'Tous les pays', home: 'Accueil', seeAll: 'Tout voir', empty: 'Aucune chaîne trouvée.', error: 'Impossible de charger les chaînes.', retry: 'Réessayer', loading: 'Chargement…' },
 };
 
-const iptvBase = () => `${window.location.origin}/iptv`;
-
 const catalogUrl = (catalogId, { genre, search, skip }) => {
     const extra = [];
     if (genre) extra.push(`genre=${encodeURIComponent(genre)}`);
@@ -41,21 +39,6 @@ const catalogUrl = (catalogId, { genre, search, skip }) => {
     return `${iptvBase()}/catalog/tv/${encodeURIComponent(catalogId)}${extra.length > 0 ? '/' + extra.join('&') : ''}.json`;
 };
 
-// Caché de la sesión: volver del reproductor o cambiar de pestaña no repite
-// peticiones. Los fallos se olvidan para poder reintentar.
-const cache = new Map();
-const fetchJson = (url) => {
-    if (!cache.has(url)) {
-        const promise = fetch(url)
-            .then((response) => response.ok ? response.json() : Promise.reject(new Error(String(response.status))))
-            .catch((error) => {
-                cache.delete(url);
-                throw error;
-            });
-        cache.set(url, promise);
-    }
-    return cache.get(url);
-};
 const fetchMetas = (url) => fetchJson(url).then((data) => Array.isArray(data && data.metas) ? data.metas : []);
 
 const readStored = () => {
@@ -65,57 +48,6 @@ const readStored = () => {
     } catch (e) {
         return {};
     }
-};
-
-const detailHref = (id) => `#/detail/tv/${encodeURIComponent(id)}`;
-
-// Abre el canal en el reproductor. Si algo falla (sin CompressionStream, sin
-// stream), cae a la ficha del canal, que es lo que hacía el inicio.
-// Solo navega la última apertura y solo si el usuario sigue en #/tv: dos toques
-// seguidos no apilan dos reproductores, y cambiar de pestaña mientras carga no
-// le lleva al reproductor desde otra sección.
-// La TV en vivo es solo Premium: sin plan no se pide el stream ni se navega,
-// se avisa con onLocked (el aviso "Hazte Premium" de esta pantalla).
-let openSeq = 0;
-const openChannel = (meta, premium, onLocked) => {
-    if (!premium) {
-        onLocked();
-        return;
-    }
-    const seq = ++openSeq;
-    const startHash = window.location.hash;
-    const stillHere = () => seq === openSeq && window.location.hash === startHash;
-    const fallback = () => {
-        if (stillHere()) {
-            window.location.href = detailHref(meta.id);
-        }
-    };
-    if (typeof window.CompressionStream !== 'function') {
-        fallback();
-        return;
-    }
-    fetchJson(`${iptvBase()}/stream/tv/${encodeURIComponent(meta.id)}.json`)
-        .then((data) => {
-            const stream = data && Array.isArray(data.streams) ? data.streams[0] : null;
-            if (!stream || typeof stream.url !== 'string') {
-                throw new Error('no stream');
-            }
-            return buildLiveChannelPlayerHash({
-                id: meta.id,
-                name: meta.name,
-                stream: {
-                    url: stream.url,
-                    name: stream.name,
-                    description: stream.description || stream.title,
-                },
-            });
-        })
-        .then((hash) => {
-            if (stillHere()) {
-                window.location.href = hash;
-            }
-        })
-        .catch(fallback);
 };
 
 // Estado premium y aviso, para los canales que están varios niveles por debajo.

@@ -41,7 +41,7 @@ const routerViewsConfig = [
         },
         {
             ...routesRegexp.continuewatching,
-            component: routes.Library
+            component: routes.ContinueWatching
         },
         {
             ...routesRegexp.search,
