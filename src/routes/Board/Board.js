@@ -6,36 +6,41 @@ const debounce = require('lodash.debounce');
 const useTranslate = require('stremio/common/useTranslate');
 const yamboIsIOS = require('stremio/common/yamboIsIOS');
 const { useStreamingServer, withCoreSuspender, getVisibleChildrenRange, useProfile } = require('stremio/common');
-const { useYamboWatching } = require('stremio/common/yamboWatching');
 const { MainNavBars, MetaItem, MetaRow } = require('stremio/components');
 const useBoard = require('./useBoard');
-const YamboWatchingRow = require('./YamboWatchingRow');
+const BoardHome = require('./BoardHome');
+const { HOME_URL, useJson } = require('./homeApi');
 const styles = require('./styles');
 const { default: StreamingServerWarning } = require('./StreamingServerWarning');
 
 const THRESHOLD = 5;
-const { YAMBO_IPTV_ID } = require('stremio/common/yamboAddons');
-
-const hasItems = (state) => state.items.length > 0;
+const { YAMBO_IPTV_ID, YAMBO_EXTRAS_ID } = require('stremio/common/yamboAddons');
+// BoardHome es un solo hijo del contenedor, por delante de los catálogos.
+const CATALOGS_OFFSET = 1;
 
 const Board = () => {
     const t = useTranslate();
     const streamingServer = useStreamingServer();
     const [board, loadBoardRows] = useBoard();
     const profile = useProfile();
-    const boardCatalogsOffset = useYamboWatching(hasItems) ? 1 : 0;
+    const home = useJson(HOME_URL);
     const scrollContainerRef = React.useRef();
-    // Yammbo TV: las filas de canales no se pintan (tienen su sección, #/tv). El
+    // Yammbo TV: las filas de canales no se pintan (tienen su sección, #/tv), y las
+    // del contenido propio las pone BoardHome; si no carga, salen aquí. El
     // rango visible se cuenta en filas pintadas y hay que traducirlo a índices de
     // catálogo: los canales no siempre van al final.
+    const isShown = React.useCallback((catalog) => {
+        const id = catalog.addon?.manifest?.id;
+        return id !== YAMBO_IPTV_ID && (id !== YAMBO_EXTRAS_ID || home.failed);
+    }, [home.failed]);
     const shownIndexes = React.useMemo(() => {
         return board.catalogs.reduce((indexes, catalog, index) => {
-            if (catalog.addon?.manifest?.id !== YAMBO_IPTV_ID) {
+            if (isShown(catalog)) {
                 indexes.push(index);
             }
             return indexes;
         }, []);
-    }, [board.catalogs]);
+    }, [board.catalogs, isShown]);
     const showStreamingServerWarning = React.useMemo(() => {
         // Yammbo: abierta desde la pantalla de inicio del iPhone el aviso no sale;
         // sin esto se quedaba reservado su hueco.
@@ -53,8 +58,8 @@ const Board = () => {
             return;
         }
 
-        const start = Math.max(0, range.start - boardCatalogsOffset - THRESHOLD);
-        const end = range.end - boardCatalogsOffset + THRESHOLD;
+        const start = Math.max(0, range.start - CATALOGS_OFFSET - THRESHOLD);
+        const end = range.end - CATALOGS_OFFSET + THRESHOLD;
         if (end < start || shownIndexes.length === 0) {
             return;
         }
@@ -63,7 +68,7 @@ const Board = () => {
             start: shownIndexes[Math.min(start, shownIndexes.length - 1)],
             end: shownIndexes[Math.min(end, shownIndexes.length - 1)]
         });
-    }, [boardCatalogsOffset, shownIndexes]);
+    }, [shownIndexes]);
     const onScroll = React.useCallback(debounce(onVisibleRangeChange, 250), [onVisibleRangeChange]);
     React.useLayoutEffect(() => {
         onVisibleRangeChange();
@@ -74,10 +79,9 @@ const Board = () => {
                 Christmas addon") from api.strem.io; our users never need them. */}
             <MainNavBars className={styles['board-content-container']} route={'board'}>
                 <div ref={scrollContainerRef} className={classnames(styles['board-content'], { [styles['with-warning']]: showStreamingServerWarning })} onScroll={onScroll}>
-                    <YamboWatchingRow className={classnames(styles['board-row'], styles['continue-watching-row'], 'animation-fade-in')} />
+                    <BoardHome rowClassName={styles['board-row']} home={home} />
                     {board.catalogs.map((catalog, index) => {
-                        // Yammbo TV: los canales en vivo tienen su propia sección (#/tv).
-                        if (catalog.addon?.manifest?.id === YAMBO_IPTV_ID) {
+                        if (!isShown(catalog)) {
                             return null;
                         }
                         switch (catalog.content?.type) {

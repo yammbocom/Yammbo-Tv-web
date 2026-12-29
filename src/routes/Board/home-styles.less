@@ -1,0 +1,526 @@
+// Yammbo TV: portada del inicio (carrusel, estrenos y su ventana)
+
+@import (reference) '~stremio/common/screen-sizes.less';
+
+:import('~stremio/components/ModalDialog/styles.less') {
+    modal-dialog-container: modal-dialog-container;
+    modal-dialog-content: modal-dialog-content;
+    body-container: body-container;
+    close-button-container: close-button-container;
+}
+
+@focus-ring: 0 0 0 2px #000, 0 0 0 4px #fff;
+
+.clamp(@lines) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: @lines;
+    overflow: hidden;
+}
+
+.home {
+    overflow: visible;
+}
+
+// Va de borde a borde: el margen compensa el padding lateral de la sección.
+.hero {
+    position: relative;
+    height: clamp(24rem, 66vh, 44rem);
+    margin: 0 -1rem 1.5rem;
+    overflow: hidden;
+    background-color: #0b0b0d;
+}
+
+.hero-placeholder {
+    background: linear-gradient(90deg, #141417, #0b0b0d);
+}
+
+.track {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+.slide {
+    position: relative;
+    flex: 0 0 100%;
+    height: 100%;
+    overflow: hidden;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+}
+
+.slide-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.slide-cover {
+    position: absolute;
+    top: 50%;
+    right: 9%;
+    width: min(20rem, 28%);
+    aspect-ratio: 1;
+    border-radius: 1rem;
+    object-fit: cover;
+    box-shadow: 0 1.5rem 3rem rgba(0, 0, 0, 0.5);
+    transform: translateY(-50%);
+}
+
+.podcast .slide-image {
+    filter: blur(2.5rem) brightness(0.55);
+    transform: scale(1.2);
+}
+
+// Oscurece donde va el texto y funde la imagen con las filas de abajo.
+.slide-shade {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(0deg, #000 0%, rgba(0, 0, 0, 0) 32%),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.72) 32%, rgba(0, 0, 0, 0) 68%);
+}
+
+.slide-info {
+    position: absolute;
+    left: 2rem;
+    bottom: 4.5rem;
+    width: min(36rem, 48%);
+    overflow: visible;
+}
+
+.slide-kind {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.8);
+}
+
+.slide-title {
+    .clamp(2);
+    margin: 0.35rem 0 0;
+    padding-bottom: 0.1em;
+    font-size: 3.2rem;
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    color: #fff;
+
+    &.long {
+        .clamp(3);
+        font-size: 2.5rem;
+    }
+}
+
+.slide-meta {
+    margin-top: 0.6rem;
+    font-size: 1rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.slide-description {
+    .clamp(3);
+    margin: 0.75rem 0 0;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.slide-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.4rem;
+    overflow: visible;
+}
+
+.slide-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 3rem;
+    padding: 0 1.6rem;
+    border-radius: 3rem;
+    font-size: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: #000;
+    background-color: #fff;
+    cursor: pointer;
+
+    .slide-button-icon {
+        flex: none;
+        width: 1.2rem;
+        height: 1.2rem;
+        color: #000;
+    }
+
+    &.secondary {
+        color: #fff;
+        background-color: rgba(255, 255, 255, 0.18);
+    }
+
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        box-shadow: @focus-ring;
+    }
+
+    @media (hover: hover) {
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.85);
+        }
+
+        &.secondary:hover {
+            background-color: rgba(255, 255, 255, 0.28);
+        }
+    }
+}
+
+.controls {
+    position: absolute;
+    left: 1.6rem;
+    bottom: 1.2rem;
+    display: flex;
+    align-items: center;
+    overflow: visible;
+}
+
+.dot, .toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.75rem;
+    padding: 0 0.3rem;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+
+    &:focus {
+        outline: none;
+    }
+
+    &:focus-visible {
+        border-radius: 0.4rem;
+        box-shadow: @focus-ring;
+    }
+}
+
+.dot-mark {
+    display: block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 0.5rem;
+    background-color: rgba(255, 255, 255, 0.45);
+    transition: width 0.25s ease-out, background-color 0.25s ease-out;
+}
+
+.dot.active .dot-mark {
+    width: 1.6rem;
+    background-color: #fff;
+}
+
+.toggle {
+    width: 1.75rem;
+    margin-left: 0.4rem;
+
+    .toggle-icon {
+        width: 0.95rem;
+        height: 0.95rem;
+        color: rgba(255, 255, 255, 0.8);
+    }
+}
+
+.hero-arrow {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .hero-arrow {
+        position: absolute;
+        bottom: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        border: none;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, 0.16);
+        cursor: pointer;
+
+        &.back {
+            right: 5rem;
+        }
+
+        &.forward {
+            right: 1.6rem;
+        }
+
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .hero-arrow-icon {
+            width: 1.3rem;
+            height: 1.3rem;
+            color: #fff;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dot-mark {
+        transition: none;
+    }
+}
+
+@media only screen and (max-width: @xsmall) {
+    .slide-title {
+        font-size: 2.5rem;
+
+        &.long {
+            font-size: 2.1rem;
+        }
+    }
+
+    .slide-info {
+        width: 58%;
+    }
+}
+
+// En vertical el texto va debajo de la imagen, no a un lado.
+@media only screen and (max-width: @minimum) {
+    .hero {
+        height: clamp(27rem, 66vh, 36rem);
+        margin-bottom: 1rem;
+    }
+
+    .slide-image {
+        height: 74%;
+        bottom: auto;
+    }
+
+    .slide-shade {
+        background: linear-gradient(0deg, #000 26%, rgba(0, 0, 0, 0.82) 48%, rgba(0, 0, 0, 0) 80%);
+    }
+
+    .slide-cover {
+        top: 1.5rem;
+        right: auto;
+        left: 50%;
+        width: 11rem;
+        transform: translateX(-50%);
+    }
+
+    .slide-info {
+        left: 1.25rem;
+        right: 1.25rem;
+        bottom: 3.2rem;
+        width: auto;
+        text-align: center;
+    }
+
+    .slide-title {
+        font-size: 2rem;
+
+        &.long {
+            font-size: 1.55rem;
+        }
+    }
+
+    .slide-meta {
+        font-size: 0.95rem;
+    }
+
+    .slide-description {
+        .clamp(2);
+        font-size: 0.95rem;
+    }
+
+    .slide-actions {
+        flex-wrap: nowrap;
+        justify-content: center;
+        gap: 0.6rem;
+    }
+
+    .slide-button {
+        flex: 0 1 auto;
+        min-width: 0;
+        padding: 0 1.2rem;
+        font-size: 0.95rem;
+    }
+
+    .controls {
+        left: 0;
+        right: 0;
+        bottom: 0.7rem;
+        justify-content: center;
+    }
+}
+
+// Móvil tumbado: cabe todo en la altura de la pantalla.
+@media @phone-landscape {
+    .hero {
+        height: clamp(15rem, 82vh, 22rem);
+    }
+
+    .slide-image {
+        height: 100%;
+    }
+
+    .slide-title, .slide-title.long {
+        .clamp(2);
+        font-size: 1.7rem;
+    }
+
+    .slide-description {
+        .clamp(2);
+        font-size: 0.95rem;
+    }
+
+    .slide-actions {
+        margin-top: 0.9rem;
+    }
+
+    .slide-info {
+        bottom: 3rem;
+    }
+
+    .controls {
+        bottom: 0.5rem;
+    }
+}
+
+// `html` gana a los estilos propios de ModalDialog, igual de específicos.
+html .cinema-modal {
+    .modal-dialog-container {
+        width: min(56rem, 92vw);
+        max-width: none;
+        max-height: 90%;
+        padding: 0;
+        overflow: hidden;
+    }
+
+    .modal-dialog-container .modal-dialog-content .body-container {
+        padding: 0;
+
+        &:last-child {
+            margin-bottom: 0;
+        }
+    }
+
+    // Encima del vídeo, el aspa necesita su propio fondo para verse.
+    .modal-dialog-container .close-button-container {
+        border-radius: 50%;
+        background-color: rgba(0, 0, 0, 0.75);
+    }
+}
+
+.trailer {
+    width: 100%;
+    // Deja sitio a la ficha en pantallas bajas.
+    height: min(31.5rem, 51.75vw, 52vh);
+    background-color: #000;
+
+    .trailer-frame {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: none;
+    }
+}
+
+.cinema-info {
+    padding: 1.25rem 1.5rem 1.75rem;
+}
+
+.cinema-title {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #fff;
+}
+
+.cinema-meta {
+    margin-top: 0.4rem;
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.cinema-overview {
+    max-width: 65ch;
+    margin: 0.9rem 0 0;
+    font-size: 1rem;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.cinema-where {
+    margin-top: 1.25rem;
+    overflow: visible;
+}
+
+.cinema-where-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #fff;
+}
+
+.providers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    margin-top: 0.6rem;
+}
+
+.provider {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.85);
+
+    .provider-logo {
+        flex: none;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 0.4rem;
+    }
+}
+
+.cinema-link {
+    display: inline-block;
+    margin-top: 0.9rem;
+    font-size: 0.95rem;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    color: #fff;
+}
+
+@media only screen and (max-width: @minimum) {
+    .cinema-info {
+        padding: 1rem 1.1rem 1.4rem;
+    }
+
+    .cinema-title {
+        font-size: 1.35rem;
+    }
+}

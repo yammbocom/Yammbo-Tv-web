@@ -10,6 +10,7 @@ const { withCoreSuspender } = require('stremio/common');
 const yamboTelemetry = require('stremio/common/yamboTelemetry');
 const useYamboOfficial = require('stremio/common/useYamboOfficial');
 const { useYamboInLibrary } = require('stremio/common/useYamboLibrary');
+const { yamboIsFree } = require('stremio/common/yamboAddons');
 const { Button, VerticalNavBar, HorizontalNavBar, DelayedRenderer, Image, MetaPreview, ModalDialog } = require('stremio/components');
 const StreamsList = require('./StreamsList');
 const VideosList = require('./VideosList');
@@ -199,6 +200,7 @@ const MetaDetails = ({ urlParams, queryParams }) => {
                             streams={metaDetails.streams}
                             video={video}
                             type={streamPath.type}
+                            free={yamboIsFree(streamPath.id)}
                             onEpisodeSearch={handleEpisodeSearch}
                         />
                         :

@@ -42,7 +42,7 @@ const yamboAppStyles = {
     devices: { marginTop: '0.6rem', fontSize: '0.8rem', color: 'rgba(255,255,255,0.5)', letterSpacing: '0.02em' },
 };
 
-const StreamsList = ({ className, notice, video, type, onEpisodeSearch, ...props }) => {
+const StreamsList = ({ className, notice, video, type, free, onEpisodeSearch, ...props }) => {
     const { t, i18n } = useTranslation();
     const { core } = useServices();
     const platform = usePlatform();
@@ -159,9 +159,10 @@ const StreamsList = ({ className, notice, video, type, onEpisodeSearch, ...props
         !props.streams.every((streams) => streams.content.type === 'Err') &&
         filteredStreams.length > 0;
 
-    // Yammbo TV: solo Premium reproduce. Los demas ven un aviso en lugar de la
-    // lista de streams / "Ver ahora"; "Miralo en la app" sigue debajo.
-    if (!(yamboUser && yamboUser.subscription_active)) {
+    // Yammbo TV: solo Premium reproduce, salvo el contenido propio (free). Los demas
+    // ven un aviso en lugar de la lista de streams / "Ver ahora"; "Miralo en la app"
+    // sigue debajo.
+    if (!free && !(yamboUser && yamboUser.subscription_active)) {
         return (
             <div className={classnames(className, styles['streams-list-container'])}>
                 {notice}
@@ -322,6 +323,7 @@ StreamsList.propTypes = {
     streams: PropTypes.arrayOf(PropTypes.object).isRequired,
     video: PropTypes.object,
     type: PropTypes.string,
+    free: PropTypes.bool,
     onEpisodeSearch: PropTypes.func
 };
 

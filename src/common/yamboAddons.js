@@ -31,7 +31,11 @@ function yamboIsManagedAddon(addon) {
     return typeof id === 'string' && YAMBO_MANAGED_IDS.indexOf(id) !== -1;
 }
 
+// Contenido propio (/extras/): se ve gratis, sin plan. Los ids del catálogo general no entran.
+const yamboIsFree = (id) => typeof id === 'string' && /^extras:(yt|archive):/.test(id);
+
 module.exports = {
+    yamboIsFree,
     YAMBO_PREMIUM_ID,
     YAMBO_CATALOG_ID,
     YAMBO_IPTV_ID,

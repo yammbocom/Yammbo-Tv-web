@@ -1,6 +1,6 @@
-// Yammbo TV: abre un canal de TV en vivo directamente en el reproductor.
+// Yammbo TV: abre un canal en vivo o un título propio directamente en el reproductor.
 
-const { buildLiveChannelPlayerHash } = require('stremio/routes/Player/SideDrawer/liveChannelLink');
+const { buildPlayerHash, buildLiveChannelPlayerHash } = require('stremio/routes/Player/SideDrawer/liveChannelLink');
 
 const iptvBase = () => `${window.location.origin}/iptv`;
 
@@ -22,45 +22,34 @@ const fetchJson = (url) => {
 
 const detailHref = (id) => `#/detail/tv/${encodeURIComponent(id)}`;
 
-// Abre el canal en el reproductor. Si algo falla (sin CompressionStream, sin
-// stream), cae a la ficha del canal, que es lo que hacía el inicio.
-// Solo navega la última apertura y solo si el usuario sigue en la misma pantalla: dos toques
-// seguidos no apilan dos reproductores, y cambiar de pestaña mientras carga no
-// le lleva al reproductor desde otra sección.
-// La TV en vivo es solo Premium: sin plan no se pide el stream ni se navega,
-// se avisa con onLocked (cada pantalla enseña su aviso).
+// Si algo falla (sin CompressionStream, sin stream), cae a la ficha, que es lo que
+// hacía el inicio. Solo navega la última apertura y solo si el usuario sigue en la
+// misma pantalla: dos toques seguidos no apilan dos reproductores, y cambiar de
+// pestaña mientras carga no le lleva al reproductor desde otra sección.
 let openSeq = 0;
-const openChannel = (meta, premium, onLocked) => {
-    if (!premium) {
-        onLocked();
-        return;
-    }
+const openInPlayer = (fallbackHref, streamUrl, toHash) => {
     const seq = ++openSeq;
     const startHash = window.location.hash;
     const stillHere = () => seq === openSeq && window.location.hash === startHash;
     const fallback = () => {
         if (stillHere()) {
-            window.location.href = detailHref(meta.id);
+            window.location.href = fallbackHref;
         }
     };
     if (typeof window.CompressionStream !== 'function') {
         fallback();
         return;
     }
-    fetchJson(`${iptvBase()}/stream/tv/${encodeURIComponent(meta.id)}.json`)
+    fetchJson(streamUrl)
         .then((data) => {
             const stream = data && Array.isArray(data.streams) ? data.streams[0] : null;
             if (!stream || typeof stream.url !== 'string') {
                 throw new Error('no stream');
             }
-            return buildLiveChannelPlayerHash({
-                id: meta.id,
-                name: meta.name,
-                stream: {
-                    url: stream.url,
-                    name: stream.name,
-                    description: stream.description || stream.title,
-                },
+            return toHash({
+                url: stream.url,
+                name: stream.name,
+                description: stream.description || stream.title,
             });
         })
         .then((hash) => {
@@ -71,4 +60,28 @@ const openChannel = (meta, premium, onLocked) => {
         .catch(fallback);
 };
 
-module.exports = { iptvBase, fetchJson, detailHref, openChannel };
+// La TV en vivo es solo Premium: sin plan no se pide el stream ni se navega,
+// se avisa con onLocked (cada pantalla enseña su aviso).
+const openChannel = (meta, premium, onLocked) => {
+    if (!premium) {
+        onLocked();
+        return;
+    }
+    openInPlayer(
+        detailHref(meta.id),
+        `${iptvBase()}/stream/tv/${encodeURIComponent(meta.id)}.json`,
+        (stream) => buildLiveChannelPlayerHash({ id: meta.id, name: meta.name, stream })
+    );
+};
+
+// Contenido propio (/extras/): es gratis, no mira el plan.
+const openTitle = ({ type, id, videoId, fallback }) => {
+    const base = `${window.location.origin}/extras`;
+    openInPlayer(
+        fallback,
+        `${base}/stream/${type}/${encodeURIComponent(videoId)}.json`,
+        (stream) => buildPlayerHash({ stream, manifestUrl: `${base}/manifest.json`, type, id, videoId })
+    );
+};
+
+module.exports = { iptvBase, fetchJson, detailHref, openChannel, openTitle };

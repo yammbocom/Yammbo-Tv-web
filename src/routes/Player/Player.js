@@ -104,6 +104,8 @@ const Player = ({ urlParams, queryParams }) => {
         try { return new URL(yammboEmbedUrl).hostname; } catch (e) { return ''; }
     })());
     const yammboFreePlayback = yammboFree || yammboEmbedIsYouTube;
+    // Lo de YouTube es gratis para todos: sus normas no dejan cobrar por verlo aquí.
+    const yammboCanEmbed = yammboPremium || yammboEmbedIsYouTube;
     const yammboPaywall = yamboPaywallText(i18n && i18n.language);
     // El reproductor externo falla a veces: si la serie tiene versión propia se abre
     // esa; si se pidió la general, la barra de arriba lleva a la propia.
@@ -161,7 +163,7 @@ const Player = ({ urlParams, queryParams }) => {
     const [yammboEmbedPlaying, setYammboEmbedPlaying] = React.useState(false);
     React.useEffect(() => {
         setYammboEmbedBlocked(false);
-        if (!yammboEmbedUrl || !yammboPremium) {
+        if (!yammboEmbedUrl || !yammboCanEmbed) {
             return undefined;
         }
         let cancelled = false;
@@ -183,7 +185,7 @@ const Player = ({ urlParams, queryParams }) => {
         return () => {
             cancelled = true;
         };
-    }, [yammboEmbedUrl, yammboPremium, yammboEmbedProbeTick, yammboEmbedIsYouTube]);
+    }, [yammboEmbedUrl, yammboCanEmbed, yammboEmbedProbeTick, yammboEmbedIsYouTube]);
     const [yammboEmbedLoads, setYammboEmbedLoads] = React.useState(0);
     const yamboWatching = useYamboWatching({
         urlParams,
@@ -1051,7 +1053,7 @@ const Player = ({ urlParams, queryParams }) => {
                     // del hoster abría la web del anunciante en otra pestaña.
                     // moviemaster reproduce igual sin ellos (todos sus
                     // servidores son HLS directo, sin iframes de terceros).
-                    yammboPremium && yammboEmbedSrc &&
+                    yammboCanEmbed && yammboEmbedSrc &&
                     <iframe
                         key={`${yammboEmbedUrl}|${yammboEmbedProbeTick}`}
                         ref={yammboEmbedFrameRef}
