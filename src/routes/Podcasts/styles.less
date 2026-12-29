@@ -2,6 +2,25 @@
 
 @import (reference) '~stremio/common/screen-sizes.less';
 
+@surface: #141417;
+@line: rgba(255, 255, 255, 0.08);
+@muted: #9a9aa2;
+@accent: #1160d8;
+@focus-ring: 0 0 0 2px #000, 0 0 0 4px #fff;
+
+.clamp(@lines) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: @lines;
+    overflow: hidden;
+}
+
+.one-line() {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 // Misma altura que el resto de secciones (ver LiveTv).
 .podcasts-container {
     width: 100%;
@@ -9,21 +28,37 @@
 }
 
 .podcasts-content {
-    --podcasts-pad: 1rem;
+    --podcasts-pad: 1.5rem;
+    --card-width: 11rem;
+    --wide-width: 19rem;
     width: 100%;
     height: 100%;
-    padding: 0 var(--podcasts-pad) 2rem;
+    padding: 0 var(--podcasts-pad) 2.5rem;
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
+
+    // Con teclado o mando se ve siempre dónde está el foco.
+    a:focus, button:focus {
+        outline: none;
+    }
+
+    a:focus-visible, button:focus-visible {
+        border-radius: 0.75rem;
+        box-shadow: @focus-ring;
+    }
 }
 
 .header {
-    padding: 1rem 0 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1rem 0 0.75rem;
 
     .title {
-        margin: 0 0 1rem;
-        font-size: 1.8rem;
+        margin: 0;
+        font-size: 1.9rem;
         font-weight: 700;
         color: #fff;
     }
@@ -32,17 +67,28 @@
 .search {
     display: flex;
     align-items: center;
+    flex: 0 1 26rem;
     height: 3rem;
     padding: 0 0.5rem 0 1.2rem;
     border-radius: 3rem;
-    background-color: #141417;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: @surface;
+    border: 1px solid @line;
+
+    &:focus-within {
+        border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    &.small {
+        flex-basis: 17rem;
+        height: 2.5rem;
+        padding-left: 1rem;
+    }
 
     .search-icon {
         flex: none;
-        width: 1.3rem;
-        height: 1.3rem;
-        color: #8b8b92;
+        width: 1.2rem;
+        height: 1.2rem;
+        color: @muted;
     }
 
     .search-input {
@@ -53,11 +99,11 @@
         border: none;
         outline: none;
         background: transparent;
-        font-size: 1.05rem;
+        font-size: 1rem;
         color: #fff;
 
         &::placeholder {
-            color: #8b8b92;
+            color: @muted;
         }
 
         &::-webkit-search-cancel-button {
@@ -73,59 +119,407 @@
         width: 2.2rem;
         height: 2.2rem;
         border: none;
-        border-radius: 50%;
         background: transparent;
         cursor: pointer;
 
         .search-clear-icon {
             width: 1rem;
             height: 1rem;
-            color: #8b8b92;
+            color: @muted;
         }
     }
 }
 
-.row {
-    margin-top: 1.5rem;
+// La app recorta por defecto todo lo que sale de su caja (`* { overflow: hidden }`), y aquí
+// sobresalen las filas, las sombras de las portadas y el anillo de foco.
+.row, .actions, .featured-info, .featured-cover-link, .detail-header, .detail-info {
+    overflow: visible;
+}
 
-    .row-title {
-        padding: 0 0.25rem 0.6rem;
-        font-size: 1.6rem;
-        font-weight: 600;
-        color: #fff;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+// Botones de acción: blanco el principal, contorno el secundario.
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
 
-        &.skeleton-title {
-            width: 12rem;
-            height: 1.35rem;
-            margin: 0 0.25rem 0.6rem;
-            padding: 0;
-            border-radius: 0.4rem;
-            background-color: #141417;
-        }
+.podcasts-content .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.8rem;
+    padding: 0 1.4rem;
+    border: 1px solid #fff;
+    border-radius: 3rem;
+    background-color: #fff;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    text-decoration: none;
+    color: #000;
+    cursor: pointer;
+
+    .button-icon {
+        width: 1rem;
+        height: 1rem;
+        color: #000;
     }
 
-    .row-items {
-        display: grid;
-        grid-auto-flow: column;
-        grid-auto-columns: 8.5rem;
-        gap: 0.75rem;
+    &.secondary {
+        border-color: rgba(255, 255, 255, 0.35);
+        background-color: rgba(0, 0, 0, 0.35);
+        color: #fff;
+    }
+
+    &:focus-visible {
+        border-radius: 3rem;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.86);
+        }
+
+        &.secondary:hover {
+            background-color: rgba(255, 255, 255, 0.14);
+        }
+    }
+}
+
+// Filas deslizables: llegan hasta el borde de la pantalla (el margen negativo
+// compensa el padding lateral de la sección).
+.scroller {
+    position: relative;
+    margin: 0 calc(var(--podcasts-pad) * -1);
+
+    .scroller-items {
+        display: flex;
+        align-items: flex-start;
+        gap: 1rem;
+        padding: 0.35rem var(--podcasts-pad);
         overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        scroll-padding: 0 var(--podcasts-pad);
         scrollbar-width: none;
 
         &::-webkit-scrollbar {
             display: none;
         }
+
+        > * {
+            flex: 0 0 var(--card-width);
+        }
+    }
+
+    &.wide .scroller-items > * {
+        flex-basis: var(--wide-width);
+    }
+
+    .arrow {
+        display: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .arrow {
+            position: absolute;
+            top: calc(var(--card-width) / 2 + 0.35rem);
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 3rem;
+            height: 3rem;
+            margin-top: -1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            background-color: rgba(0, 0, 0, 0.8);
+            opacity: 0;
+            transition: opacity 0.15s ease;
+            cursor: pointer;
+
+            &.back {
+                left: 0.6rem;
+            }
+
+            &.forward {
+                right: 0.6rem;
+            }
+
+            .arrow-icon {
+                width: 1.3rem;
+                height: 1.3rem;
+                color: #fff;
+            }
+        }
+
+        &.wide .arrow {
+            top: calc(var(--wide-width) * 9 / 32 + 0.35rem);
+        }
+
+        &:hover .arrow {
+            opacity: 1;
+        }
+    }
+}
+
+.chips {
+    margin-bottom: 0.75rem;
+
+    .scroller-items {
+        gap: 0.5rem;
+
+        > * {
+            flex: none;
+        }
+    }
+
+    .chip {
+        height: 2.4rem;
+        padding: 0 1.1rem;
+        border: 1px solid @line;
+        border-radius: 2.4rem;
+        background-color: @surface;
+        font-family: inherit;
+        font-size: 0.95rem;
+        font-weight: 600;
+        white-space: nowrap;
+        color: #fff;
+        cursor: pointer;
+
+        &:focus-visible {
+            border-radius: 2.4rem;
+        }
+
+        &.active {
+            border-color: #fff;
+            background-color: #fff;
+            color: #000;
+        }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .arrow {
+            top: 50%;
+            width: 2.4rem;
+            height: 2.4rem;
+            margin-top: -1.2rem;
+        }
+    }
+}
+
+.backdrop {
+    position: absolute;
+    top: -10%;
+    left: -10%;
+    z-index: -1;
+    width: 120%;
+    height: 120%;
+    object-fit: cover;
+    filter: blur(48px) saturate(1.1);
+    opacity: 0.38;
+    pointer-events: none;
+}
+
+.featured {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    background-color: @surface;
+    border: 1px solid @line;
+
+    &.skeleton {
+        height: 21rem;
+    }
+
+    .featured-slide {
+        display: flex;
+        align-items: center;
+        gap: 2.25rem;
+        height: 21rem;
+        padding: 0 2.5rem;
+    }
+
+    .featured-cover-link {
+        flex: none;
+        width: 15.5rem;
+
+        .cover {
+            box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.5);
+        }
+    }
+
+    .featured-info {
+        flex: 1;
+        min-width: 0;
+        max-width: 46rem;
+    }
+
+    .featured-kicker {
+        display: inline-block;
+        padding: 0.25rem 0.7rem;
+        border-radius: 1rem;
+        background-color: @accent;
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: #fff;
+    }
+
+    .featured-title {
+        .clamp(2);
+        margin: 0.7rem 0 0;
+        font-size: 2.3rem;
+        font-weight: 700;
+        line-height: 1.15;
+        color: #fff;
+    }
+
+    .featured-meta {
+        .one-line();
+        margin-top: 0.5rem;
+        font-size: 0.95rem;
+        color: rgba(255, 255, 255, 0.75);
+    }
+
+    .featured-description {
+        .clamp(2);
+        margin: 0.7rem 0 1.2rem;
+        font-size: 1rem;
+        line-height: 1.45;
+        color: rgba(255, 255, 255, 0.85);
+    }
+
+    .dots {
+        position: absolute;
+        right: 1.2rem;
+        bottom: 0.2rem;
+        display: flex;
+
+        // El punto es pequeño, pero la zona que se toca no.
+        .dot {
+            width: 2rem;
+            height: 2.6rem;
+            padding: 0;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+
+            &::before {
+                content: '';
+                display: block;
+                width: 0.5rem;
+                height: 0.5rem;
+                margin: 0 auto;
+                border-radius: 0.5rem;
+                background-color: rgba(255, 255, 255, 0.4);
+                transition: width 0.2s ease;
+            }
+
+            &.active::before {
+                width: 1.2rem;
+                background-color: #fff;
+            }
+        }
+    }
+}
+
+.row {
+    margin-top: 1.75rem;
+
+    .row-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-bottom: 0.35rem;
+    }
+
+    .row-title {
+        .one-line();
+        margin: 0;
+        font-size: 1.45rem;
+        font-weight: 600;
+        color: #fff;
+    }
+
+    .row-action {
+        flex: none;
+        padding: 0.4rem 0.2rem;
+        border: none;
+        background: transparent;
+        font-family: inherit;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: @muted;
+        cursor: pointer;
+
+        &:hover, &:focus-visible {
+            color: #fff;
+        }
+    }
+
+    .skeleton-title {
+        width: 12rem;
+        height: 1.4rem;
+        margin-bottom: 0.6rem;
+        border-radius: 0.4rem;
+        background-color: @surface;
     }
 }
 
 .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-    gap: 1rem 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    gap: 1.5rem 1rem;
     margin-top: 1rem;
+}
+
+.cover {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background-color: @surface;
+
+    .cover-image {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.25s ease;
+
+        // 360 px de alto con 270 útiles.
+        &.letterboxed {
+            transform: scale(1.34);
+        }
+    }
+
+    .cover-name {
+        display: flex;
+        align-items: flex-end;
+        width: 100%;
+        height: 100%;
+        padding: 0.8rem;
+        box-sizing: border-box;
+        overflow: hidden;
+        background: linear-gradient(160deg, #2a2a30, #111113);
+        font-size: 1.15rem;
+        font-weight: 700;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+        color: #fff;
+    }
+}
+
+.card-meta {
+    .one-line();
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 0.85rem;
+    color: @muted;
 }
 
 .card {
@@ -135,88 +529,173 @@
     color: #fff;
 
     .card-title {
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        overflow: hidden;
-        margin-top: 0.5rem;
+        .clamp(2);
+        margin-top: 0.6rem;
+        font-size: 0.98rem;
+        font-weight: 600;
+        line-height: 1.25;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        &:hover .cover-image:not(.letterboxed) {
+            transform: scale(1.04);
+        }
+    }
+}
+
+.thumb {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: linear-gradient(160deg, #2a2a30, #111113);
+
+    .thumb-image {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .thumb-duration {
+        position: absolute;
+        right: 0.4rem;
+        bottom: 0.45rem;
+        padding: 0.12rem 0.4rem;
+        border-radius: 0.3rem;
+        background-color: rgba(0, 0, 0, 0.82);
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #fff;
+    }
+
+    .thumb-play {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.6rem;
+        height: 2.6rem;
+        margin: -1.3rem 0 0 -1.3rem;
+        border-radius: 50%;
+        background-color: rgba(0, 0, 0, 0.7);
+        opacity: 0;
+        transition: opacity 0.15s ease;
+
+        .thumb-play-icon {
+            width: 1.1rem;
+            height: 1.1rem;
+            color: #fff;
+        }
+    }
+
+    .progress {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 0.25rem;
+        background-color: rgba(255, 255, 255, 0.3);
+
+        .progress-bar {
+            display: block;
+            height: 100%;
+            background-color: @accent;
+        }
+    }
+}
+
+.episode-card {
+    position: relative;
+    min-width: 0;
+
+    .episode-card-link {
+        display: block;
+        text-decoration: none;
+        color: #fff;
+    }
+
+    .episode-card-info {
+        display: flex;
+        gap: 0.7rem;
+        margin-top: 0.6rem;
+    }
+
+    .episode-card-cover {
+        flex: none;
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 0.5rem;
+    }
+
+    .episode-card-text {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .episode-card-title {
+        .clamp(2);
         font-size: 0.95rem;
         font-weight: 600;
         line-height: 1.25;
     }
 
-    .card-author {
-        margin-top: 0.15rem;
-        font-size: 0.82rem;
-        color: #8b8b92;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
+    .episode-card-remove {
+        position: absolute;
+        top: 0.35rem;
+        right: 0.35rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.2rem;
+        height: 2.2rem;
+        border: none;
+        border-radius: 50%;
+        background-color: rgba(0, 0, 0, 0.75);
+        cursor: pointer;
 
-    @media (pointer: fine) {
-        &:hover .cover {
-            filter: brightness(1.12);
+        .episode-card-remove-icon {
+            width: 0.9rem;
+            height: 0.9rem;
+            color: #fff;
         }
     }
 }
 
-.cover {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 1;
-    overflow: hidden;
-    border-radius: 0.75rem;
-    background-color: #141417;
-
-    .cover-image {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-
-        // 360 px de alto con 270 útiles.
-        &.letterboxed {
-            transform: scale(1.34);
-        }
+@media (hover: hover) and (pointer: fine) {
+    .episode-card:hover .thumb-play, .episode:hover .thumb-play {
+        opacity: 1;
     }
+}
 
-    // Yammbo: portada que no cargó (404) o sin portada.
-    .cover-placeholder {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        height: 100%;
-        background-color: #1c1c20;
-
-        .cover-placeholder-icon {
-            width: 34%;
-            height: 34%;
-            color: #8b8b92;
-        }
-    }
+.episode-card-link:focus-visible .thumb-play, .episode:focus-visible .thumb-play {
+    opacity: 1;
 }
 
 .skeleton-card {
     aspect-ratio: 1;
     border-radius: 0.75rem;
-    background-color: #141417;
+    background-color: @surface;
 }
 
 .message {
     padding: 3rem 1rem;
     text-align: center;
     font-size: 1.05rem;
-    color: #8b8b92;
+    color: @muted;
 
     .retry {
         display: block;
         margin: 1rem auto 0;
-        padding: 0.6rem 1.4rem;
+        padding: 0.7rem 1.5rem;
         border: none;
         border-radius: 2rem;
         background-color: #fff;
+        font-family: inherit;
         font-size: 1rem;
         font-weight: 700;
         color: #000;
@@ -231,7 +710,7 @@
 .player {
     position: sticky;
     top: 0;
-    z-index: 2;
+    z-index: 3;
     margin: 0 calc(var(--podcasts-pad) * -1);
     background-color: #000;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -251,7 +730,7 @@
         }
     }
 
-    // Yammbo: aviso cuando el episodio no admite incrustarse; mismo tamaño 16:9 que el iframe.
+    // Aviso cuando el episodio no admite incrustarse; mismo tamaño que el iframe.
     .player-error {
         display: flex;
         flex-direction: column;
@@ -262,7 +741,7 @@
         height: 100%;
         padding: 1rem;
         box-sizing: border-box;
-        background-color: #141417;
+        background-color: @surface;
         text-align: center;
 
         .player-error-text {
@@ -271,73 +750,40 @@
             color: #fff;
         }
 
-        .player-error-actions {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
+        .actions {
             justify-content: center;
-            gap: 0.6rem;
-        }
-
-        .player-error-button {
-            padding: 0.55rem 1.2rem;
-            border: 1px solid #fff;
-            border-radius: 2rem;
-            background-color: #fff;
-            font-size: 0.95rem;
-            font-weight: 700;
-            color: #000;
-            text-decoration: none;
-            cursor: pointer;
-
-            &.secondary {
-                background-color: transparent;
-                color: #fff;
-            }
         }
     }
 
     .player-bar {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        padding: 0.4rem 0.5rem 0.4rem 1rem;
+        gap: 0.25rem;
+        padding: 0.4rem 0.5rem 0.4rem var(--podcasts-pad);
 
         .player-title {
+            .one-line();
             flex: 1;
             min-width: 0;
             font-size: 0.95rem;
             font-weight: 600;
             color: #fff;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
         }
 
-        .player-link {
-            flex: none;
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: #fff;
-            text-decoration: underline;
-            white-space: nowrap;
-        }
-
-        .player-close {
+        .player-button {
             flex: none;
             display: flex;
             align-items: center;
             justify-content: center;
-            width: 2.4rem;
-            height: 2.4rem;
+            width: 2.6rem;
+            height: 2.6rem;
             border: none;
-            border-radius: 50%;
             background: transparent;
             cursor: pointer;
 
-            .player-close-icon {
-                width: 1rem;
-                height: 1rem;
+            .player-button-icon {
+                width: 1.1rem;
+                height: 1.1rem;
                 color: #fff;
             }
         }
@@ -351,7 +797,7 @@
         display: inline-flex;
         align-items: center;
         gap: 0.3rem;
-        min-height: 2.4rem;
+        min-height: 2.6rem;
         padding-right: 0.75rem;
         font-size: 1rem;
         font-weight: 600;
@@ -368,76 +814,87 @@
 
 .detail-skeleton {
     display: flex;
-    gap: 1rem;
+    gap: 1.5rem;
     margin-top: 0.75rem;
 
     .skeleton-card {
         flex: none;
-        width: 8rem;
+        width: 13rem;
     }
 
     .skeleton-lines {
         flex: 1;
-        height: 5rem;
-        border-radius: 0.5rem;
-        background-color: #141417;
+        height: 7rem;
+        border-radius: 0.75rem;
+        background-color: @surface;
     }
 }
 
-.detail-header {
-    display: flex;
-    align-items: flex-end;
-    gap: 1rem;
-    margin-top: 0.5rem;
+.detail-hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    margin: 0 calc(var(--podcasts-pad) * -1);
+    padding: 0 var(--podcasts-pad) 1.5rem;
+    border-bottom: 1px solid @line;
+
+    .detail-header {
+        display: flex;
+        align-items: flex-end;
+        gap: 1.75rem;
+        margin-top: 0.5rem;
+    }
 
     .detail-cover {
         flex: none;
-        width: 8rem;
+        width: 13rem;
+        box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.5);
     }
 
     .detail-info {
         flex: 1;
         min-width: 0;
+    }
 
-        .detail-title {
-            font-size: 1.5rem;
-            font-weight: 700;
-            line-height: 1.2;
-            color: #fff;
-            overflow-wrap: anywhere;
-        }
+    .detail-title {
+        margin: 0;
+        font-size: 2.4rem;
+        font-weight: 700;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
+        color: #fff;
+    }
 
-        .detail-author {
-            margin-top: 0.3rem;
-            font-size: 1rem;
-            color: #8b8b92;
-        }
+    .detail-meta {
+        margin: 0.6rem 0 1.1rem;
+        font-size: 1rem;
+        color: rgba(255, 255, 255, 0.75);
     }
 }
 
 .description-wrap {
-    margin-top: 1rem;
+    max-width: 60rem;
+    margin-top: 1.25rem;
 
     .description {
+        margin: 0;
         font-size: 0.98rem;
-        line-height: 1.45;
+        line-height: 1.5;
         white-space: pre-line;
         overflow-wrap: anywhere;
-        color: rgba(255, 255, 255, 0.82);
+        color: rgba(255, 255, 255, 0.85);
 
         &.clamped {
-            display: -webkit-box;
-            -webkit-box-orient: vertical;
-            -webkit-line-clamp: 3;
-            overflow: hidden;
+            .clamp(3);
         }
     }
 
     .more {
         margin-top: 0.3rem;
-        padding: 0.3rem 0;
+        padding: 0.4rem 0;
         border: none;
         background: transparent;
+        font-family: inherit;
         font-size: 0.95rem;
         font-weight: 700;
         color: #fff;
@@ -445,135 +902,349 @@
     }
 }
 
-.section-title {
-    margin: 1.5rem 0 0.5rem;
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: #fff;
+.episodes-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    margin: 1.5rem 0 0.75rem;
+
+    .section-title {
+        margin: 0;
+        font-size: 1.45rem;
+        font-weight: 600;
+        color: #fff;
+    }
+
+    .tools {
+        display: flex;
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .orders {
+        display: flex;
+        gap: 0.4rem;
+
+        .order {
+            height: 2.5rem;
+            padding: 0 1rem;
+            border: 1px solid @line;
+            border-radius: 2.5rem;
+            background-color: @surface;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 600;
+            white-space: nowrap;
+            color: #fff;
+            cursor: pointer;
+
+            &.active {
+                border-color: #fff;
+                background-color: #fff;
+                color: #000;
+            }
+        }
+    }
 }
 
 .episodes {
-    overflow: hidden;
-    border-radius: 1rem;
-    background-color: #141417;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-
     .episode {
         display: flex;
         align-items: center;
-        gap: 0.9rem;
+        gap: 1.1rem;
         width: 100%;
-        padding: 0.8rem 1rem;
+        padding: 0.7rem;
         border: none;
-        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 1rem;
         background: transparent;
         font: inherit;
         text-align: left;
         color: #fff;
         cursor: pointer;
 
-        &:first-child {
-            border-top: none;
-        }
-
-        @media (pointer: fine) {
+        @media (hover: hover) and (pointer: fine) {
             &:hover {
                 background-color: rgba(255, 255, 255, 0.05);
             }
         }
 
-        .episode-icon {
+        .thumb {
             flex: none;
-            width: 1.2rem;
-            height: 1.2rem;
-            color: #8b8b92;
+            width: 13rem;
         }
 
         .episode-info {
             flex: 1;
             min-width: 0;
-            display: flex;
-            flex-direction: column;
-            gap: 0.2rem;
+        }
 
-            .episode-title {
-                display: -webkit-box;
-                -webkit-box-orient: vertical;
-                -webkit-line-clamp: 2;
-                overflow: hidden;
-                font-size: 1rem;
-                font-weight: 500;
-                line-height: 1.3;
-            }
+        .episode-title {
+            .clamp(2);
+            font-size: 1.05rem;
+            font-weight: 600;
+            line-height: 1.3;
+        }
 
-            .episode-meta {
-                font-size: 0.85rem;
-                color: #8b8b92;
-            }
+        .episode-meta {
+            display: block;
+            margin-top: 0.3rem;
+            font-size: 0.88rem;
+            color: @muted;
+        }
+
+        .episode-now {
+            margin-right: 0.6rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .episode-description {
+            .clamp(2);
+            max-width: 60rem;
+            margin-top: 0.4rem;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            color: rgba(255, 255, 255, 0.7);
         }
 
         &.playing {
-            background-color: rgba(255, 255, 255, 0.10);
-
-            .episode-icon {
-                color: #fff;
-            }
-
-            .episode-title {
-                font-weight: 700;
-            }
+            background-color: rgba(255, 255, 255, 0.1);
         }
     }
 
     .more-episodes {
         display: block;
-        width: 100%;
-        padding: 0.9rem 1rem;
-        border: none;
-        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        margin: 1rem auto 0;
+        padding: 0.8rem 1.6rem;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 3rem;
         background: transparent;
         font: inherit;
         font-size: 0.95rem;
         font-weight: 700;
-        text-align: center;
         color: #fff;
         cursor: pointer;
     }
 }
 
-// Con ratón no hay scroll horizontal cómodo: las filas pasan a cuadrícula.
-@media only screen and (min-width: (@minimum + 1px)) {
+@media only screen and (max-width: @xsmall) {
     .podcasts-content {
-        --podcasts-pad: 1.5rem;
+        --card-width: 9.5rem;
+        --wide-width: 16.5rem;
     }
 
-    .row .row-items {
-        grid-auto-flow: row;
-        grid-auto-columns: auto;
-        grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-        overflow: visible;
-    }
+    .featured {
+        .featured-slide {
+            gap: 1.5rem;
+            padding: 0 1.5rem;
+        }
 
-    .search {
-        max-width: 30rem;
-    }
+        .featured-cover-link {
+            width: 13rem;
+        }
 
-    .detail-header .detail-cover {
-        width: 11rem;
+        .featured-title {
+            font-size: 1.8rem;
+        }
     }
 }
 
 @media only screen and (max-width: @minimum) {
     .podcasts-content {
-        --podcasts-pad: 0.75rem;
+        --podcasts-pad: 0.9rem;
+        --card-width: 8.2rem;
+        --wide-width: 15rem;
+    }
+
+    .header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.8rem;
+
+        .search {
+            flex: none;
+        }
+    }
+
+    .featured {
+        // Portada y título en paralelo; el texto y los botones, debajo a todo lo ancho.
+        .featured-slide {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            grid-template-rows: 1fr auto auto 1fr auto auto;
+            align-items: start;
+            gap: 0 1rem;
+            height: auto;
+            min-height: 20rem;
+            padding: 1.1rem 1.1rem 2.6rem;
+            box-sizing: border-box;
+        }
+
+        &.skeleton {
+            height: 20rem;
+        }
+
+        .featured-info {
+            display: contents;
+        }
+
+        .featured-cover-link {
+            grid-row: 1 / 5;
+            align-self: center;
+            width: 8.5rem;
+        }
+
+        .featured-kicker, .featured-title, .featured-meta {
+            grid-column: 2;
+        }
+
+        .featured-kicker {
+            align-self: end;
+            justify-self: start;
+        }
+
+        .featured-title {
+            margin-top: 0.5rem;
+            font-size: 1.35rem;
+        }
+
+        .featured-meta {
+            .clamp(2);
+            white-space: normal;
+            font-size: 0.88rem;
+        }
+
+        .featured-description, .actions {
+            grid-column: 1 / 3;
+        }
+
+        .featured-description {
+            margin: 0.9rem 0;
+            font-size: 0.95rem;
+        }
+
+        .actions {
+            grid-row: 6;
+        }
+
+        .dots {
+            right: 0;
+            left: 0;
+            justify-content: center;
+        }
+    }
+
+    .podcasts-content .button {
+        padding: 0 1rem;
+        font-size: 0.92rem;
+        white-space: nowrap;
+    }
+
+    .scroller .scroller-items {
+        gap: 0.75rem;
     }
 
     .row .row-title {
-        font-size: 1.35rem;
+        font-size: 1.25rem;
     }
 
     .grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.2rem 0.75rem;
+    }
+
+    .detail-skeleton .skeleton-card {
+        width: 8rem;
+    }
+
+    .detail-hero {
+        .detail-header {
+            gap: 1rem;
+        }
+
+        .detail-cover {
+            width: min(8rem, 33vw);
+        }
+
+        .detail-title {
+            font-size: 1.4rem;
+        }
+
+        .detail-meta {
+            margin: 0.4rem 0 0.8rem;
+            font-size: 0.88rem;
+        }
+    }
+
+    .episodes-header {
+        .tools {
+            width: 100%;
+        }
+
+        .orders .order {
+            padding: 0 0.85rem;
+        }
+
+        .search.small {
+            flex: 1 0 100%;
+        }
+    }
+
+    .episodes .episode {
+        align-items: flex-start;
+        gap: 0.8rem;
+        padding: 0.6rem 0;
+
+        .thumb {
+            width: 8.6rem;
+        }
+
+        .episode-title {
+            .clamp(3);
+            font-size: 0.95rem;
+        }
+
+        .episode-description {
+            display: none;
+        }
+
+        &.playing {
+            padding: 0.6rem;
+        }
+    }
+}
+
+// Móvil apaisado: el destacado no puede ocupar toda la pantalla.
+@media @phone-landscape {
+    .featured .featured-slide, .featured.skeleton {
+        height: 15rem;
+        min-height: 0;
+    }
+
+    .featured .featured-cover-link {
+        width: 10rem;
+
+        @media (max-width: @minimum) {
+            width: 8rem;
+        }
+    }
+
+    .featured .featured-description {
+        display: none;
+    }
+
+    .featured .featured-meta {
+        margin-bottom: 1rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cover .cover-image, .scroller .arrow {
+        transition: none;
     }
 }
 
