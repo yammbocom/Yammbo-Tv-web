@@ -14,7 +14,7 @@ const styles = require('./styles');
 const { default: StreamingServerWarning } = require('./StreamingServerWarning');
 
 const THRESHOLD = 5;
-const { YAMBO_IPTV_ID, YAMBO_EXTRAS_ID } = require('stremio/common/yamboAddons');
+const { YAMBO_EXTRAS_ID, YAMBO_MANAGED_IDS } = require('stremio/common/yamboAddons');
 // BoardHome es un solo hijo del contenedor, por delante de los catálogos.
 const CATALOGS_OFFSET = 1;
 
@@ -25,13 +25,13 @@ const Board = () => {
     const profile = useProfile();
     const home = useJson(HOME_URL);
     const scrollContainerRef = React.useRef();
-    // Yammbo TV: las filas de canales no se pintan (tienen su sección, #/tv), y las
-    // del contenido propio las pone BoardHome; si no carga, salen aquí. El
-    // rango visible se cuenta en filas pintadas y hay que traducirlo a índices de
-    // catálogo: los canales no siempre van al final.
+    // Yammbo TV: el inicio son las filas de BoardHome. Las de nuestros complementos
+    // no se pintan aquí (siguen en Buscar y Explorar), salvo las propias si
+    // BoardHome no carga. El rango visible se cuenta en filas pintadas y hay que
+    // traducirlo a índices de catálogo.
     const isShown = React.useCallback((catalog) => {
         const id = catalog.addon?.manifest?.id;
-        return id !== YAMBO_IPTV_ID && (id !== YAMBO_EXTRAS_ID || home.failed);
+        return !YAMBO_MANAGED_IDS.includes(id) || (id === YAMBO_EXTRAS_ID && home.failed);
     }, [home.failed]);
     const shownIndexes = React.useMemo(() => {
         return board.catalogs.reduce((indexes, catalog, index) => {
